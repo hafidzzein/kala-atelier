@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kala Atelier · Katalog Jam</title>
+  <meta name="description" content="Katalog jam Kala Atelier: analog otomatis, analog kuarsa, digital, dan tenaga surya.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="#top" aria-label="Kala Atelier, ke atas">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      <span>KALA</span><small>ATELIER</small>
+    </a>
+    <nav class="nav">
+      <a href="#tenaga">Sumber tenaga</a>
+      <a href="#koleksi">Koleksi</a>
+      <a href="#tentang">Tentang</a>
+    </nav>
+    <div class="nowclock" aria-live="off"><span class="dot"></span><span id="nowClock">--:--:--</span></div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Koleksi 2027 · 9 jam</p>
+        <h1>Waktu, dengan<br><em>tenaga pilihanmu.</em></h1>
+        <p class="lead">Jam analog yang hidup dari gerak tanganmu, jam kuarsa yang setia pada baterainya,
+          dan jam digital yang menyala dari cahaya. Semuanya digambar langsung di layarmu dan berjalan sesuai waktu sekarang.</p>
+        <div class="hero-cta">
+          <a class="btn primary" href="#koleksi">Lihat koleksi</a>
+          <a class="btn ghost" href="#tenaga">Kenali sumber tenaganya</a>
+        </div>
+        <dl class="hero-stats">
+          <div><dt>Analog</dt><dd>6 model</dd></div>
+          <div><dt>Digital</dt><dd>3 model</dd></div>
+          <div><dt>Garansi</dt><dd>2 tahun</dd></div>
+        </dl>
+      </div>
+      <div class="hero-stage">
+        <span class="bigword" aria-hidden="true">KALA</span>
+        <div class="hero-glow"></div>
+        <div id="heroWatch" class="hero-watch" role="img" aria-label="Jam Kala Sagara yang berjalan sesuai waktu sekarang"></div>
+        <button class="hero-tag" data-open="sagara">
+          <span>Sagara · Otomatis</span><b>Lihat detail →</b>
+        </button>
+      </div>
+    </section>
+
+    <!-- SHOWCASE PER JENIS -->
+    <div id="tenaga" class="showcases"></div>
+
+    <!-- SUMBER TENAGA -->
+    <section class="section" id="ringkas">
+      <div class="section-head">
+        <p class="eyebrow">Ringkasnya</p>
+        <h2>Apa yang membuat jarumnya bergerak?</h2>
+        <p class="section-lead">Tampilan analog atau digital hanya soal cara waktu ditunjukkan. Tenaganya bisa datang dari tiga tempat.</p>
+      </div>
+      <div class="power-grid">
+        <article class="power-card">
+          <svg class="power-ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><path d="M7 24a17 17 0 0 1 34 0h-11a6 6 0 0 0-12 0z" class="fill"/><circle cx="24" cy="24" r="2.5" class="fill"/></svg>
+          <h3>Gerak tubuh <span>Otomatis</span></h3>
+          <p>Di balik case ada rotor setengah lingkaran. Setiap kali pergelangan tanganmu bergerak, rotor ikut berayun dan memutar pegas utama. Tidak ada baterai sama sekali.</p>
+          <ul><li>Cadangan tenaga ± 40 jam</li><li>Jarum detik menyapu halus</li><li>Berhenti kalau lama tidak dipakai</li></ul>
+          <button class="link" data-filter-power="auto">Lihat jam otomatis →</button>
+        </article>
+        <article class="power-card">
+          <svg class="power-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="15" width="28" height="18" rx="3"/><rect x="36" y="20" width="4" height="8" rx="1" class="fill"/><rect x="12" y="19" width="14" height="10" rx="1.5" class="fill"/></svg>
+          <h3>Baterai <span>Kuarsa</span></h3>
+          <p>Baterai kecil membuat kristal kuarsa bergetar 32.768 kali per detik. Sirkuit menghitung getaran itu dan menggerakkan jarum atau angka tepat sekali per detik.</p>
+          <ul><li>Sangat akurat, ± 15 detik/bulan</li><li>Jarum detik melompat per detik</li><li>Baterai awet 2 sampai 3 tahun</li></ul>
+          <button class="link" data-filter-power="quartz">Lihat jam baterai →</button>
+        </article>
+        <article class="power-card">
+          <svg class="power-ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="8" class="fill"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11.3 11.3l4.2 4.2M32.5 32.5l4.2 4.2M11.3 36.7l4.2-4.2M32.5 15.5l4.2-4.2"/></svg>
+          <h3>Cahaya <span>Tenaga surya</span></h3>
+          <p>Sel surya tersembunyi di bawah dial atau di sekeliling layar. Cahaya apa pun, dari matahari sampai lampu kamar, mengisi baterai isi ulang di dalamnya.</p>
+          <ul><li>Tidak perlu ganti baterai</li><li>Penuh = ± 6 bulan dalam gelap</li><li>Ada untuk analog dan digital</li></ul>
+          <button class="link" data-filter-power="solar">Lihat jam surya →</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- KOLEKSI -->
+    <section class="section" id="koleksi">
+      <div class="section-head row">
+        <div>
+          <p class="eyebrow">Koleksi</p>
+          <h2>Pilih jammu</h2>
+        </div>
+        <p class="count" id="count">9 jam</p>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter">
+          <span class="filter-label">Tampilan</span>
+          <div class="chips" data-group="display">
+            <button data-v="all" aria-pressed="true">Semua</button>
+            <button data-v="analog" aria-pressed="false">Analog</button>
+            <button data-v="digital" aria-pressed="false">Digital</button>
+          </div>
+        </div>
+        <div class="filter">
+          <span class="filter-label">Tenaga</span>
+          <div class="chips" data-group="power">
+            <button data-v="all" aria-pressed="true">Semua</button>
+            <button data-v="auto" aria-pressed="false">Gerak tubuh</button>
+            <button data-v="quartz" aria-pressed="false">Baterai</button>
+            <button data-v="solar" aria-pressed="false">Surya</button>
+          </div>
+        </div>
+        <label class="sort">
+          <span class="filter-label">Urutkan</span>
+          <select id="sort">
+            <option value="featured">Unggulan</option>
+            <option value="price-asc">Harga terendah</option>
+            <option value="price-desc">Harga tertinggi</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid" id="grid"></div>
+      <p class="empty" id="empty" hidden></p>
+    </section>
+
+    <!-- TENTANG -->
+    <section class="section about" id="tentang">
+      <div>
+        <p class="eyebrow">Tentang Kala</p>
+        <h2>Dirancang di sini, digambar untukmu.</h2>
+      </div>
+      <div class="about-copy">
+        <p>Kala berarti waktu. Setiap jam di katalog ini digambar dengan kode, tidak memakai foto atau video, dan jarumnya mengikuti jam di perangkatmu. Buka detail sebuah jam untuk mencoba sumber tenaganya: goyangkan jam otomatis, habiskan baterai jam kuarsa, atau atur cahaya untuk jam surya.</p>
+        <p class="fine">Kala Atelier adalah merek fiktif untuk keperluan desain. Nama, logo, dan desain jamnya orisinal, tidak meniru merek jam mana pun.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>© 2027 Kala Atelier</span>
+    <span>Harga dalam Rupiah, termasuk PPN</span>
+  </footer>
+
+  <!-- MODAL DETAIL -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="mName">
+      <button class="modal-close" id="mClose" data-close aria-label="Tutup">×</button>
+      <div class="modal-stage">
+        <div class="hero-glow small"></div>
+        <div id="mStage" class="modal-watch"></div>
+      </div>
+      <div class="modal-info">
+        <div class="tags" id="mTags"></div>
+        <h2 id="mName"></h2>
+        <p class="m-tagline" id="mTagline"></p>
+        <p class="m-price" id="mPrice"></p>
+        <p class="m-desc" id="mDesc"></p>
+        <div class="sim" id="mSim"></div>
+        <dl class="specs" id="mSpecs"></dl>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
