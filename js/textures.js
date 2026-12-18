@@ -56,8 +56,10 @@ export const DIALS = {
 export function dialTexture(dialKey, { label = 'OTOMATIS', date = false, bezel = false } = {}) {
   return cached(`dial:${dialKey}:${label}:${date}`, () => {
     const d = DIALS[dialKey];
-    const S = 2048, c = makeCanvas(S, S), ctx = c.getContext('2d');
+    // digambar di ruang 2048 tapi disimpan 1536 px: unggahan ke GPU jauh lebih ringan
+    const S = 2048, c = makeCanvas(1536, 1536), ctx = c.getContext('2d');
     const R = S / 2;
+    ctx.scale(1536 / S, 1536 / S);
     ctx.translate(R, R);
 
     // dasar
@@ -165,7 +167,8 @@ export function dateTexture(day) {
 /* ---------------- Bezel selam ---------------- */
 export function diveInsertTexture(color = '#121416', print = '#e9e4d8') {
   return cached(`dive:${color}`, () => {
-    const S = 2048, c = makeCanvas(S, S), ctx = c.getContext('2d'), R = S / 2;
+    const S = 2048, c = makeCanvas(1024, 1024), ctx = c.getContext('2d'), R = S / 2;
+    ctx.scale(0.5, 0.5);
     ctx.translate(R, R);
     ctx.fillStyle = color; ctx.fillRect(-R, -R, S, S);
     // kilau keramik

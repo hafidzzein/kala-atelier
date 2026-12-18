@@ -35,15 +35,21 @@ export const nextFrame = () => new Promise(r => { requestAnimationFrame(() => r(
 document.documentElement.classList.add('is-loading');
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
+// Tirai digerakkan transisi CSS (transform), jadi dijalankan compositor dan tetap halus
+// walau JavaScript sedang sibuk membangun jam atau browser mulai memuat halaman baru.
+let leaving = false;
 export function go(href) {
-  if (!curtain) { location.href = href; return; }
+  if (!curtain || reduced) { location.href = href; return; }
+  if (leaving) return;
+  leaving = true;
   curtain.classList.remove('done');
   curtain.classList.add('leaving');
-  gsap.set(curtain, { autoAlpha: 1 });
-  if (reduced) { location.href = href; return; }
-  gsap.timeline({ onComplete: () => { location.href = href; } })
-    .fromTo(panels, { yPercent: i => (i ? 100 : -100) }, { yPercent: 0, duration: 0.6, ease: 'power3.inOut' })
-    .fromTo(inner, { autoAlpha: 0, scale: 0.92 }, { autoAlpha: 1, scale: 0.8, duration: 0.3, ease: 'power2.out' }, 0.35);
+  void curtain.offsetWidth;            // pastikan posisi terbuka tercatat sebelum menutup
+  curtain.classList.remove('open');
+  let went = false;
+  const leave = () => { if (!went) { went = true; location.href = href; } };
+  panels[0]?.addEventListener('transitionend', leave, { once: true });
+  setTimeout(leave, 760);
 }
 // Tautan antarhalaman memakai tirai agar perpindahan terasa satu galeri
 document.addEventListener('click', e => {
@@ -58,7 +64,22 @@ document.addEventListener('click', e => {
   e.preventDefault();
   go(url.href);
 });
-addEventListener('pageshow', e => { if (e.persisted && curtain) { gsap.set(curtain, { autoAlpha: 0 }); curtain.classList.add('done'); } });
+// unduh halaman tujuan lebih dulu saat kursor atau jari menyentuh tautannya
+const prefetched = new Set();
+function prefetch(e) {
+  const a = e.target.closest?.('a[href]');
+  if (!a) return;
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
+  const key = url.pathname + url.search;
+  if (prefetched.has(key)) return;
+  prefetched.add(key);
+  const l = document.createElement('link'); l.rel = 'prefetch'; l.href = key; document.head.appendChild(l);
+}
+document.addEventListener('pointerover', prefetch, { passive: true });
+document.addEventListener('touchstart', prefetch, { passive: true });
+document.addEventListener('focusin', prefetch);
+addEventListener('pageshow', e => { if (e.persisted && curtain) { leaving = false; curtain.classList.remove('leaving'); curtain.classList.add('open', 'done'); } });
 
 /* ------------------------------------------------------------------ */
 /* Smooth scroll                                                       */
@@ -370,29 +391,63 @@ function tick(time) {
 /* ------------------------------------------------------------------ */
 /* Mulai                                                               */
 /* ------------------------------------------------------------------ */
-export function start({ onReveal } = {}) {
-  // kompilasi shader dulu agar gulir pertama tidak tersendat
+// Tunggu sampai beberapa frame berturut-turut cepat: tanda GPU selesai mengunggah tekstur.
+function waitSmooth(maxMs = 900) {
+  return new Promise(resolve => {
+    const t0 = performance.now();
+    let last = t0, good = 0;
+    (function f(t) {
+      good = t - last < 34 ? good + 1 : 0;
+      last = t;
+      if (good >= 3 || t - t0 > maxMs) resolve(); else requestAnimationFrame(f);
+    })(t0);
+  });
+}
+
+const TEX_KEYS = ['map', 'bumpMap', 'roughnessMap', 'emissiveMap', 'normalMap', 'metalnessMap', 'alphaMap'];
+const uploaded = new WeakSet();
+export async function uploadTextures(roots, from = 0, to = 0) {
+  const list = [];
+  roots.forEach(r => r.traverse(o => {
+    if (!o.material) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => TEX_KEYS.forEach(k => {
+      const t = m[k];
+      if (t && !uploaded.has(t)) { uploaded.add(t); list.push(t); }
+    }));
+  }));
+  for (let i = 0; i < list.length; i++) {
+    renderer.initTexture(list[i]);
+    if (to) progress(from + (to - from) * (i + 1) / list.length);
+    await nextFrame();
+  }
+}
+
+export async function start({ onReveal } = {}) {
+  // kompilasi shader tanpa membekukan halaman (memakai kompilasi paralel GPU bila ada)
   views.forEach(v => { v.built.root.visible = true; });
-  renderer.compile(scene, camera);
-  views.forEach(v => { v.built.root.visible = false; });
+  try { await (renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera)); }
+  catch { renderer.compile(scene, camera); }
   setupNavTheme();
   mountSoundToggle(nav);
   gsap.ticker.add(tick);
   progress(100);
   ScrollTrigger.refresh();
-  setTimeout(() => {
-    document.documentElement.classList.remove('is-loading');
-    if (curtain) {
-      const done = () => { curtain.classList.add('done'); };
-      if (reduced) { gsap.set(curtain, { autoAlpha: 0 }); done(); }
-      else gsap.timeline({ onComplete: done })
-        .to('.curtain-word span, .curtain-word em', { yPercent: -110, duration: 0.5, ease: 'power3.in', stagger: 0.03 })
-        .to(inner, { autoAlpha: 0, scale: 0.9, duration: 0.45, ease: 'power3.in' }, 0.1)
-        .to(panels[0], { yPercent: -100, duration: 1.05, ease: 'expo.inOut' }, 0.35)
-        .to(panels[1], { yPercent: 100, duration: 1.05, ease: 'expo.inOut' }, 0.35);
+  // unggah tekstur ke GPU satu per satu, satu tiap frame, agar tidak ada satu blok besar
+  await uploadTextures(views.map(v => v.built.root), 72, 98);
+  // frame pertama di balik tirai, bukan saat tirai terbuka
+  views.forEach(v => { v.built.root.visible = true; });
+  renderer.render(scene, camera);
+  await waitSmooth();
+  document.documentElement.classList.remove('is-loading');
+  if (curtain) {
+    if (reduced) curtain.classList.add('open', 'done');
+    else {
+      curtain.classList.add('open');
+      setTimeout(() => curtain.classList.add('done'), 1150);
     }
-    if (lenis) lenis.start();
-    if (location.hash && $(location.hash)) setTimeout(() => scrollToHash(location.hash), 200);
-    onReveal?.();
-  }, 250);
+  }
+  if (lenis) lenis.start();
+  if (location.hash && $(location.hash)) setTimeout(() => scrollToHash(location.hash), 200);
+  // animasi pembuka dimulai sedikit setelah tirai bergerak agar tidak berebut frame
+  setTimeout(() => onReveal?.(), reduced ? 0 : 160);
 }

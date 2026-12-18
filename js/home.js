@@ -1,6 +1,6 @@
 // Halaman galeri: berjalan ke samping melewati empat ruang. Tiap ruang punya
 // lapisan paralaks sendiri, jamnya bisa diseret, dan sekali klik membuka halamannya.
-import { $, $$, gsap, ScrollTrigger, reduced, progress, nextFrame, waitFonts, addView, Spin, start, setupReveals, onFrame, go, lenis, tickSound, buzz, renderer, scene, camera } from './stage.js';
+import { $, $$, gsap, ScrollTrigger, reduced, progress, nextFrame, waitFonts, addView, Spin, start, setupReveals, onFrame, go, lenis, uploadTextures, tickSound, buzz, renderer, scene, camera } from './stage.js';
 import { buildAnalog, buildDigital } from './watch.js';
 import { WATCHES, PRESETS, rupiah } from './data.js';
 
@@ -157,6 +157,8 @@ onFrame(() => {
   if (over) { navSet = true; nav.classList.toggle('on-dark', scenes[Math.round(clamp01(-tx / ((N - 1) * W)) * (N - 1))].classList.contains('is-dark')); }
   else if (navSet) { navSet = false; nav.classList.remove('on-dark'); }
   const p = clamp01(-tx / ((N - 1) * W));
+  // ruang berikutnya yang akan didatangi harus sudah punya jam
+  ensureRoom(Math.min(N - 2, Math.ceil(p * (N - 1) + 0.15) - 1));
   bar.style.transform = `scaleX(${p.toFixed(4)})`;
   const active = Math.round(p * (N - 1));
   if (active !== lastActive) {
@@ -200,12 +202,28 @@ function reveal(v, delay = 0) {
   if (!v) return;
   if (reduced) v.enter = 1; else gsap.to(v, { enter: 1, duration: 1.6, ease: 'expo.out', delay });
 }
-async function loadRest() {
-  for (let i = 1; i < WATCHES.length; i++) {
-    await wait(120);
+// Jam lain dibangun satu per satu saat browser senggang. Kalau pengunjung sudah
+// menuju ruangnya lebih dulu, jam itu dibangun saat itu juga.
+const building = new Map();
+function ensureRoom(i) {
+  if (i < 0 || i >= WATCHES.length) return null;
+  if (!building.has(i)) building.set(i, (async () => {
     const v = await buildRoom(i);
-    // kompilasi shader sekarang agar tidak tersendat saat ruangnya didatangi
-    v.built.root.visible = true; renderer.compile(scene, camera); v.built.root.visible = false;
+    await uploadTextures([v.built.root]);
+    v.built.root.visible = true;
+    try { await (renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera)); } catch { /* lanjut */ }
+    v.built.root.visible = false;
     reveal(v);
+    return v;
+  })());
+  return building.get(i);
+}
+building.set(0, Promise.resolve(views[0]));
+const idle = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 200)));
+async function loadRest() {
+  await wait(1600); // biarkan tirai dan judul selesai bergerak dulu
+  for (let i = 1; i < WATCHES.length; i++) {
+    await idle();
+    await ensureRoom(i);
   }
 }

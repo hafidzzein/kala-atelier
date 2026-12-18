@@ -28,7 +28,6 @@ const caseBrushed = k => metal(CASES[k].color, Math.min(0.6, CASES[k].rough + 0.
 const glassMat = () => M('glass', () => new THREE.MeshPhysicalMaterial({
   color: 0xeef4ff, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.16,
   clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 1.8, depthWrite: false, side: THREE.DoubleSide,
-  iridescence: 0.35, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 420],
 }));
 const lumeMat = () => M('lume', () => new THREE.MeshStandardMaterial({ color: 0xeef2e2, roughness: 0.5, emissive: 0x2a3a20, emissiveIntensity: 0.5 }));
 const paint = (hex, rough = 0.4) => M(`paint:${hex}:${rough}`, () => new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: 0.2, side: THREE.DoubleSide }));
