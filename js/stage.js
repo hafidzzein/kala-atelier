@@ -20,8 +20,16 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 /* Tirai pemuat dan transisi halaman                                   */
 /* ------------------------------------------------------------------ */
 const curtain = $('#curtain');
-const curtainBar = $('#curtainBar');
-export const progress = p => { if (curtainBar) curtainBar.style.transform = `scaleX(${p / 100})`; };
+const ring = $('#curtainRing'), pct = $('#curtainPct');
+const panels = curtain ? $$('.curtain-panel', curtain) : [];
+const inner = curtain ? $('.curtain-inner', curtain) : null;
+// cincin logo terisi mengikuti kemajuan, angkanya ikut naik
+const counter = { v: 0 };
+export const progress = p => {
+  if (!ring) return;
+  gsap.to(ring, { strokeDashoffset: 100 - p, duration: 0.6, ease: 'power2.out', overwrite: true });
+  gsap.to(counter, { v: p, duration: 0.6, ease: 'power2.out', overwrite: true, onUpdate: () => { pct.textContent = String(Math.round(counter.v)).padStart(2, '0'); } });
+};
 export const nextFrame = () => new Promise(r => { requestAnimationFrame(() => r()); setTimeout(r, 60); });
 document.documentElement.classList.add('is-loading');
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -29,7 +37,12 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 export function go(href) {
   if (!curtain) { location.href = href; return; }
   curtain.classList.remove('done');
-  gsap.to(curtain, { autoAlpha: 1, duration: reduced ? 0 : 0.5, ease: 'power2.inOut', onComplete: () => { location.href = href; } });
+  curtain.classList.add('leaving');
+  gsap.set(curtain, { autoAlpha: 1 });
+  if (reduced) { location.href = href; return; }
+  gsap.timeline({ onComplete: () => { location.href = href; } })
+    .fromTo(panels, { yPercent: i => (i ? 100 : -100) }, { yPercent: 0, duration: 0.6, ease: 'power3.inOut' })
+    .fromTo(inner, { autoAlpha: 0, scale: 0.92 }, { autoAlpha: 1, scale: 0.8, duration: 0.3, ease: 'power2.out' }, 0.35);
 }
 // Tautan antarhalaman memakai tirai agar perpindahan terasa satu galeri
 document.addEventListener('click', e => {
@@ -44,7 +57,7 @@ document.addEventListener('click', e => {
   e.preventDefault();
   go(url.href);
 });
-addEventListener('pageshow', e => { if (e.persisted && curtain) gsap.set(curtain, { autoAlpha: 0 }); });
+addEventListener('pageshow', e => { if (e.persisted && curtain) { gsap.set(curtain, { autoAlpha: 0 }); curtain.classList.add('done'); } });
 
 /* ------------------------------------------------------------------ */
 /* Smooth scroll                                                       */
@@ -148,15 +161,17 @@ export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 0.86;
 
 export const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
 export const camera = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 20, 3000);
 camera.position.set(0, 0, 300);
-const keyL = new THREE.DirectionalLight(0xfff1dc, 1.5); keyL.position.set(80, 120, 160); scene.add(keyL);
-const rimL = new THREE.DirectionalLight(0xffffff, 0.7); rimL.position.set(-120, 40, -80); scene.add(rimL);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a62, 0.35));
+scene.environmentIntensity = 0.72;
+const keyL = new THREE.DirectionalLight(0xffe9cc, 1.05); keyL.position.set(80, 120, 160); scene.add(keyL);
+const rimL = new THREE.DirectionalLight(0xfff4e6, 0.45); rimL.position.set(-120, 40, -80); scene.add(rimL);
+scene.add(new THREE.HemisphereLight(0xf6ecdc, 0x6f604a, 0.28));
 
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -184,9 +199,13 @@ export class Spin {
   attach(el, { onTap } = {}) {
     this.els.push(el);
     el.classList.add('spin-zone');
+    el.setAttribute('draggable', 'false');
+    // tanpa ini browser menganggap seretan sebagai seret tautan atau gambar
+    el.addEventListener('dragstart', e => e.preventDefault());
     let start = null, last = null, moved = false;
     el.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
+      if (e.pointerType === 'mouse') e.preventDefault();
       start = last = { x: e.clientX, y: e.clientY, t: performance.now() };
       moved = false;
     });
@@ -201,9 +220,9 @@ export class Spin {
       if (!moved) return;
       const dx = e.clientX - last.x, dy = e.clientY - last.y, dt = Math.max(8, now - last.t) / 1000;
       this.yaw += dx * 0.0095;
-      this.pitch = clamp(this.pitch + (e.pointerType === 'touch' ? 0 : dy * 0.006), -0.85, 0.85);
+      this.pitch = clamp(this.pitch + (e.pointerType === 'touch' ? 0 : dy * 0.0075), -1.35, 1.35);
       this.vy = this.vy * 0.4 + (dx * 0.0095 / dt) * 0.6;
-      this.vp = e.pointerType === 'touch' ? 0 : this.vp * 0.4 + (dy * 0.006 / dt) * 0.6;
+      this.vp = e.pointerType === 'touch' ? 0 : this.vp * 0.4 + (dy * 0.0075 / dt) * 0.6;
       this.idle = 0;
       last = { x: e.clientX, y: e.clientY, t: now };
     });
@@ -232,14 +251,14 @@ export class Spin {
   step(dt) {
     if (this.dragging) return;
     this.idle += dt;
-    this.yaw += this.vy * dt; this.pitch = clamp(this.pitch + this.vp * dt, -0.85, 0.85);
+    this.yaw += this.vy * dt; this.pitch = clamp(this.pitch + this.vp * dt, -1.35, 1.35);
     const f = Math.exp(-dt * 2.4);
     this.vy *= f; this.vp *= Math.exp(-dt * 5);
     if (this.returnHome && this.idle > 1.8) {
       this.yaw = wrapAngle(this.yaw);
       this.yaw *= Math.exp(-dt * 1.5);
     }
-    this.pitch *= Math.exp(-dt * (this.returnHome ? 1.8 : 0.6));
+    if (this.returnHome ? this.idle > 1.8 : false) this.pitch *= Math.exp(-dt * 1.6);
   }
   reset() { this.yaw = wrapAngle(this.yaw); gsap.to(this, { yaw: 0, pitch: 0, vy: 0, vp: 0, duration: 1, ease: 'power3.inOut' }); }
 }
@@ -359,7 +378,15 @@ export function start({ onReveal } = {}) {
   ScrollTrigger.refresh();
   setTimeout(() => {
     document.documentElement.classList.remove('is-loading');
-    if (curtain) gsap.to(curtain, { autoAlpha: 0, duration: reduced ? 0 : 0.9, ease: 'power2.out', onComplete: () => curtain.classList.add('done') });
+    if (curtain) {
+      const done = () => { curtain.classList.add('done'); };
+      if (reduced) { gsap.set(curtain, { autoAlpha: 0 }); done(); }
+      else gsap.timeline({ onComplete: done })
+        .to('.curtain-word span, .curtain-word em', { yPercent: -110, duration: 0.5, ease: 'power3.in', stagger: 0.03 })
+        .to(inner, { autoAlpha: 0, scale: 0.9, duration: 0.45, ease: 'power3.in' }, 0.1)
+        .to(panels[0], { yPercent: -100, duration: 1.05, ease: 'expo.inOut' }, 0.35)
+        .to(panels[1], { yPercent: 100, duration: 1.05, ease: 'expo.inOut' }, 0.35);
+    }
     if (lenis) lenis.start();
     if (location.hash && $(location.hash)) setTimeout(() => scrollToHash(location.hash), 200);
     onReveal?.();

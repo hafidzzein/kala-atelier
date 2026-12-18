@@ -1,22 +1,85 @@
-// Halaman galeri: empat ceruk, tiap ceruk berisi jam yang bisa diputar dan diklik.
-import { $, $$, gsap, reduced, progress, nextFrame, waitFonts, addView, Spin, start, setupReveals } from './stage.js';
+// Halaman galeri: berjalan ke samping melewati empat ruang. Tiap ruang punya
+// lapisan paralaks sendiri, jamnya bisa diseret, dan sekali klik membuka halamannya.
+import { $, $$, gsap, ScrollTrigger, reduced, progress, nextFrame, waitFonts, addView, Spin, start, setupReveals, onFrame, go, lenis } from './stage.js';
 import { buildAnalog, buildDigital } from './watch.js';
 import { WATCHES, PRESETS, rupiah } from './data.js';
 
-const nichesEl = $('#niches');
-nichesEl.innerHTML = WATCHES.map(w => `
-  <a class="niche${w.dark ? ' is-dark' : ''}" href="jam.html?m=${w.slug}" data-slug="${w.slug}"
-     aria-label="${w.name}, jam ${w.kind.toLowerCase()}. Seret untuk memutar, tekan Enter untuk membuka.">
-    <span class="niche-arch"><span class="niche-light"></span></span>
-    <span class="niche-plinth"></span>
-    <span class="niche-anchor"></span>
-    <span class="niche-cap">
-      <span class="niche-no">${w.no}</span>
-      <span class="niche-name">${w.name}</span>
-      <span class="niche-kind">${w.kind} · ${rupiah(w.price)}</span>
-      <span class="niche-go">Lihat jam <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-    </span>
-  </a>`).join('');
+/* ---------- lapisan ruang ---------- */
+// gelombang SVG yang bisa diulang tanpa sambungan
+function wave(amp, len, y, phase = 0, w = 2400, h = 400) {
+  let d = `M0 ${h} L0 ${y}`;
+  for (let x = 0; x < w; x += len) {
+    const a = (x / len) % 2 ? -amp : amp;
+    d += ` Q${x + len / 2} ${y + a + phase} ${x + len} ${y}`;
+  }
+  return d + ` L${w} ${h} Z`;
+}
+const svgLayer = (paths, cls = '') => `<svg class="layer-svg ${cls}" viewBox="0 0 2400 400" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>`;
+const dots = (n, seed, cls) => {
+  let s = seed, out = '';
+  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  for (let i = 0; i < n; i++) out += `<i class="${cls}" style="left:${(rnd() * 100).toFixed(1)}%;top:${(rnd() * 100).toFixed(1)}%;--s:${(0.4 + rnd()).toFixed(2)};--d:${(rnd() * 6).toFixed(1)}s"></i>`;
+  return out;
+};
+
+const THEMES = {
+  sagara: [
+    [0.08, '<div class="sky"></div><div class="haze"></div>'],
+    [0.3, svgLayer(`<path d="${wave(16, 240, 150)}" fill="#8b9c97"/>`, 'far')],
+    [0.55, svgLayer(`<path d="${wave(22, 320, 210, 4)}" fill="#6c817d"/><path d="${wave(10, 160, 236)}" fill="#5c716e" opacity=".7"/>`, 'mid')],
+    [0.85, svgLayer(`<path d="${wave(26, 420, 300)}" fill="#d9cdb8"/><path d="${wave(8, 210, 318)}" fill="#cbbda5"/>`, 'near')],
+  ],
+  embun: [
+    [0.08, '<div class="sky"></div><div class="halo"></div>'],
+    [0.28, svgLayer(`<path d="${wave(40, 600, 170)}" fill="#a9b29c"/>`, 'far')],
+    [0.5, svgLayer(`<path d="${wave(30, 460, 230, 6)}" fill="#909b84"/>`, 'mid')],
+    [0.8, svgLayer(`<path d="${wave(24, 380, 300)}" fill="#7b876f"/>`, 'near')],
+    [1.25, `<div class="drops">${dots(14, 7, 'drop')}</div>`],
+  ],
+  fajar: [
+    [0.06, '<div class="sky"></div>'],
+    [0.18, '<div class="sun"></div>'],
+    [0.42, '<div class="frames"><i></i><i></i><i></i></div>'],
+    [0.85, svgLayer(`<path d="${wave(34, 700, 280)}" fill="#b9805a"/><path d="${wave(18, 520, 318, 3)}" fill="#a26d4b"/>`, 'near')],
+  ],
+  malam: [
+    [0.05, `<div class="sky"></div><div class="stars">${dots(70, 11, 'star')}</div>`],
+    [0.16, '<div class="moon"></div>'],
+    [0.5, '<div class="grid-floor"></div>'],
+    [1.2, `<div class="motes">${dots(10, 23, 'mote')}</div>`],
+  ],
+};
+
+const trackBg = $('#trackBg'), trackFg = $('#trackFg');
+trackBg.insertAdjacentHTML('beforeend', WATCHES.map(w => `
+  <div class="scene scene-${w.slug}${w.dark ? ' is-dark' : ''}">
+    ${THEMES[w.slug].map(([d, html]) => `<div class="layer" data-depth="${d}">${html}</div>`).join('')}
+    <div class="layer" data-depth="0.7"><span class="scene-word">${w.name}</span></div>
+  </div>`).join(''));
+trackFg.insertAdjacentHTML('beforeend', WATCHES.map(w => `
+  <article class="scene scene-${w.slug}${w.dark ? ' is-dark' : ''}" aria-labelledby="sc-${w.slug}">
+    <div class="scene-stage" data-href="jam.html?m=${w.slug}" tabindex="0" role="link"
+         aria-label="${w.name}, jam ${w.kind.toLowerCase()}. Seret untuk memutar ke segala arah, tekan Enter untuk membuka halamannya."></div>
+    <div class="scene-cap">
+      <p class="scene-no">${w.no} · ${w.kind}</p>
+      <h2 id="sc-${w.slug}">${w.name}</h2>
+      <p class="scene-tag">${w.tagline}</p>
+      <div class="scene-foot">
+        <span class="scene-price">${rupiah(w.price)}</span>
+        <a class="btn ${w.dark ? 'solid' : 'line'} small" href="jam.html?m=${w.slug}">Lihat ${w.name}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+    </div>
+    <p class="scene-drag" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Seret jamnya</p>
+  </article>`).join(''));
+
+const scenes = $$('.scene', trackFg);
+const bgScenes = $$('.scene', trackBg);
+const names = ['Galeri', ...WATCHES.map(w => w.name)];
+const vnav = $('#voyageNav');
+vnav.innerHTML = `<div class="vn-line"><i id="vnBar"></i></div>` +
+  names.map((n, i) => `<button type="button" data-go="${i}"><span>${String(i).padStart(2, '0')}</span>${n}</button>`).join('');
+const vnBtns = $$('button', vnav);
 
 $('#rows').innerHTML = WATCHES.map(w => `
   <li data-reveal>
@@ -30,54 +93,81 @@ $('#rows').innerHTML = WATCHES.map(w => `
     </a>
   </li>`).join('');
 
+/* ---------- jam ---------- */
 await waitFonts();
 progress(15);
 await nextFrame();
-
-const niches = $$('.niche');
 const views = [];
 for (let i = 0; i < WATCHES.length; i++) {
   const w = WATCHES[i];
+  const stageEl = $('.scene-stage', scenes[i + 1]);
   const built = w.model === 'digital' ? buildDigital() : buildAnalog(PRESETS[w.model]);
   const spin = new Spin();
-  const el = niches[i];
-  spin.attach(el);
-  const v = addView(built, { anchor: $('.niche-anchor', el), spin, pose: { ry: -0.25, rx: 0.1 }, float: 0.012, sway: 0.22, phase: i * 1.3 });
+  spin.attach(stageEl, { onTap: () => { gsap.to(v, { hover: 2.4, duration: 0.6, ease: 'power2.in' }); go(stageEl.dataset.href); } });
+  stageEl.addEventListener('keydown', e => { if (e.key === 'Enter') go(stageEl.dataset.href); });
+  const v = addView(built, { anchor: stageEl, spin, pose: { ry: -0.2, rx: 0.12 }, float: 0.012, sway: 0.12, phase: i * 1.3 });
   v.enter = 0;
+  stageEl.addEventListener('pointerenter', () => gsap.to(v, { hover: 1, duration: 0.6, ease: 'power3.out' }));
+  stageEl.addEventListener('pointerleave', () => gsap.to(v, { hover: 0, duration: 0.7, ease: 'power3.out' }));
   views.push(v);
-  // sorot ceruk saat disentuh kursor atau fokus keyboard
-  const on = () => { gsap.to(v, { hover: 1, duration: 0.6, ease: 'power3.out' }); gsap.to(v.pose, { ry: 0, duration: 0.9, ease: 'power3.out' }); };
-  const off = () => { gsap.to(v, { hover: 0, duration: 0.7, ease: 'power3.out' }); gsap.to(v.pose, { ry: -0.25, duration: 1.2, ease: 'power2.inOut' }); };
-  el.addEventListener('pointerenter', on); el.addEventListener('pointerleave', off);
-  el.addEventListener('focus', on); el.addEventListener('blur', off);
-  el.addEventListener('click', () => {
-    gsap.to(v, { hover: 2.5, duration: 0.6, ease: 'power2.in' });
-    gsap.to(v.pose, { ry: Math.PI * 2, duration: 0.8, ease: 'power2.in' });
-  });
   progress(15 + (i + 1) * 20);
   await nextFrame();
 }
 
+/* ---------- perjalanan ke samping ---------- */
+const N = scenes.length;
+const travel = () => (N - 1) * innerWidth;
+const move = gsap.to([trackBg, trackFg], {
+  x: () => -travel(), ease: 'none',
+  scrollTrigger: {
+    trigger: '.voyage', start: 'top top', end: 'bottom bottom',
+    scrub: reduced ? true : 0.9, invalidateOnRefresh: true,
+    snap: reduced ? false : { snapTo: 1 / (N - 1), duration: { min: 0.35, max: 0.8 }, delay: 0.15, ease: 'power2.inOut' },
+  },
+});
+const st = move.scrollTrigger;
+vnBtns.forEach(b => b.addEventListener('click', () => {
+  const y = st.start + (st.end - st.start) * (+b.dataset.go / (N - 1));
+  lenis ? lenis.scrollTo(y, { duration: 1.6, easing: t => 1 - Math.pow(1 - t, 4) }) : scrollTo(0, y);
+}));
 
-// paralaks ruang: dinding bergeser sedikit mengikuti kursor dan gulir
-if (!reduced) {
-  const wall = $('.room-wall'), glow = $('.room-glow');
-  const qx = gsap.quickTo(wall, 'x', { duration: 1.2, ease: 'power3.out' });
-  const qg = gsap.quickTo(glow, 'x', { duration: 1.6, ease: 'power3.out' });
-  addEventListener('pointermove', e => { const x = e.clientX / innerWidth - 0.5; qx(x * -18); qg(x * 30); });
-  gsap.to('.gallery-head', { yPercent: -40, autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: '.gallery-hero', start: 'top top', end: '60% top', scrub: 0.8 } });
-  gsap.to('.room-wall', { yPercent: 8, ease: 'none', scrollTrigger: { trigger: '.gallery-hero', start: 'top top', end: 'bottom top', scrub: 1 } });
-}
+const layers = bgScenes.map(sc => $$('.layer', sc).map(el => ({ el, depth: +el.dataset.depth })));
+const nav = $('#nav');
+const bar = $('#vnBar');
+let lastActive = -1;
+onFrame(() => {
+  const W = innerWidth;
+  const tx = gsap.getProperty(trackFg, 'x');
+  scenes.forEach((sc, i) => {
+    const off = i * W + tx; // posisi kiri ruang terhadap layar, 0 saat tepat di tengah
+    if (Math.abs(off) > W * 1.2) return;
+    if (!reduced) layers[i].forEach(l => { l.el.style.transform = `translate3d(${(-off * (1 - l.depth)).toFixed(1)}px,0,0)`; });
+    const v = views[i - 1];
+    if (v) v.pose.ry = -0.2 + (off / W) * 1.1; // jam berbelok saat datang dari samping
+  });
+  const p = clamp01(-tx / ((N - 1) * W));
+  bar.style.transform = `scaleX(${p.toFixed(4)})`;
+  const active = Math.round(p * (N - 1));
+  if (active !== lastActive) {
+    lastActive = active;
+    vnBtns.forEach((b, i) => b.setAttribute('aria-current', i === active ? 'true' : 'false'));
+    const inVoyage = st.isActive || scrollY < st.end;
+    nav.classList.toggle('on-dark', inVoyage && scenes[active].classList.contains('is-dark'));
+    vnav.classList.toggle('on-dark', scenes[active].classList.contains('is-dark'));
+  }
+});
+const clamp01 = x => Math.min(1, Math.max(0, x));
+ScrollTrigger.create({ trigger: '.voyage', start: 'bottom 40px', onEnter: () => nav.classList.remove('on-dark'), onLeaveBack: () => { lastActive = -1; } });
 
 setupReveals();
 start({
   onReveal() {
     if (reduced) { views.forEach(v => { v.enter = 1; }); return; }
-    const tl = gsap.timeline({ delay: 0.15 });
-    tl.from($$('.wi', $('.gallery-head h1')), { yPercent: 110, duration: 1.2, ease: 'expo.out', stagger: 0.08 })
-      .from('[data-intro]', { autoAlpha: 0, y: 14, duration: 0.8, ease: 'power3.out', stagger: 0.1 }, 0.1)
-      .from('.niche-arch, .niche-plinth', { autoAlpha: 0, y: 40, duration: 1.1, ease: 'power3.out', stagger: 0.08 }, 0.2)
-      .from('.niche-cap', { autoAlpha: 0, y: 16, duration: 0.8, ease: 'power3.out', stagger: 0.08 }, 0.6);
-    views.forEach((v, i) => tl.to(v, { enter: 1, duration: 1.6, ease: 'expo.out' }, 0.35 + i * 0.1));
+    const tl = gsap.timeline({ delay: 0.35 });
+    tl.from($$('.wi', $('.intro-copy h1')), { yPercent: 110, duration: 1.3, ease: 'expo.out', stagger: 0.08 })
+      .from('.intro-logo', { autoAlpha: 0, scale: 0.8, rotate: -40, duration: 1.4, ease: 'expo.out' }, 0)
+      .from('[data-intro]', { autoAlpha: 0, y: 14, duration: 0.8, ease: 'power3.out', stagger: 0.1 }, 0.2)
+      .from('.voyage-nav', { autoAlpha: 0, y: 20, duration: 0.8, ease: 'power3.out' }, 0.4);
+    views.forEach(v => tl.to(v, { enter: 1, duration: 1.6, ease: 'expo.out' }, 0.3));
   },
 });

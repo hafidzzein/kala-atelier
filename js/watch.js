@@ -27,7 +27,8 @@ const caseMat = k => metal(CASES[k].color, CASES[k].rough);
 const caseBrushed = k => metal(CASES[k].color, Math.min(0.6, CASES[k].rough + 0.2));
 const glassMat = () => M('glass', () => new THREE.MeshPhysicalMaterial({
   color: 0xeef4ff, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.16,
-  clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 2.2, depthWrite: false, side: THREE.DoubleSide,
+  clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 1.8, depthWrite: false, side: THREE.DoubleSide,
+  iridescence: 0.35, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 420],
 }));
 const lumeMat = () => M('lume', () => new THREE.MeshStandardMaterial({ color: 0xeef2e2, roughness: 0.5, emissive: 0x2a3a20, emissiveIntensity: 0.5 }));
 const paint = (hex, rough = 0.4) => M(`paint:${hex}:${rough}`, () => new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: 0.2, side: THREE.DoubleSide }));
@@ -290,6 +291,9 @@ export function buildAnalog(cfg) {
   /* ---- case ---- */
   const caseG = new THREE.Group(); watch.add(caseG);
   add(caseG, lathe([[0, -4.9], [14.5, -4.9], [16.9, -4.8], [18.7, -4.2], [19.9, -3.1], [20.6, -1.6], [20.8, 0.2], [20.6, 1.8], [20.1, 2.9], [19.4, 3.45], [17.9, 3.45], [17.1, 3.1], [16.9, 1.6]]), cm);
+  // garis poles tipis di sisi case: kontras antara permukaan sikat dan poles
+  add(caseG, new THREE.TorusGeometry(20.78, 0.32, 12, 160), metal(CASES[c.case].color, 0.05), 0, 0, 0.2);
+  add(caseG, new THREE.TorusGeometry(19.45, 0.12, 8, 160), metal(CASES[c.case].color, 0.05), 0, 0, 3.42);
   const lug = lugGeometry();
   // lug atas: geometri membentang x 0..2,6; lug bawah diputar 180° sehingga membentang x0-2,6..x0
   for (const x of [10.3, -12.9]) add(caseG, lug, cb, x, 0, 0);
@@ -300,6 +304,9 @@ export function buildAnalog(cfg) {
   add(crownG, crownGeo, cm, 21.9, 0, 0);
   add(crownG, new THREE.CylinderGeometry(1.4, 1.4, 1.8, 24).rotateZ(Math.PI / 2), cb, 21.3, 0, 0);
   add(crownG, new THREE.CylinderGeometry(2.7, 2.7, 0.3, 48).rotateZ(Math.PI / 2), cm, 25.2, 0, 0);
+  // ujung mahkota diberi logo cincin timbul
+  add(crownG, new THREE.TorusGeometry(1.7, 0.16, 8, 48).rotateY(Math.PI / 2), metal(CASES[c.case].color, 0.05), 25.38, 0, 0);
+  add(crownG, new THREE.CylinderGeometry(1.4, 1.6, 0.9, 32).rotateZ(Math.PI / 2), cb, 20.6, 0, 0);
 
   /* ---- bezel ---- */
   const bezelG = new THREE.Group(); watch.add(bezelG);
@@ -334,6 +341,21 @@ export function buildAnalog(cfg) {
     map: T.dialTexture(c.dial, { label, date: c.date }), roughness: sun ? 0.3 : 0.55, metalness: sun ? 0.35 : 0, clearcoat: 0.25, clearcoatRoughness: 0.4,
   }), 0, 0, 2.0);
   add(dialG, lathe([[16.55, 2.0], [17.0, 3.3]], 160), paint(new THREE.Color(dial.edge).getHex(), 0.5));
+  {
+    const tickGeo = new THREE.BoxGeometry(0.16, 0.55, 0.05);
+    const tickM = paint(new THREE.Color(dial.ink || '#2a2620').getHex(), 0.5);
+    const ticks = new THREE.InstancedMesh(tickGeo, tickM, 60);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      // rehaut miring ±71°: tiap garis direbahkan menempel di permukaannya
+      e.set(1.24, 0, -a, 'ZXY'); q.setFromEuler(e);
+      const r = 16.8, nz = 0.04;
+      m4.compose(new THREE.Vector3(Math.sin(a) * (r - nz), Math.cos(a) * (r - nz), 2.7 + nz), q, new THREE.Vector3(1, i % 5 ? 1 : 1.7, 1));
+      ticks.setMatrixAt(i, m4);
+    }
+    dialG.add(ticks);
+  }
   const handM = metal(HAND_COLORS[c.handColor].color, HAND_COLORS[c.handColor].rough, { metalness: HAND_COLORS[c.handColor].metal });
   const idxM = c.handColor === 'biru' ? cm : handM;
   const idxGeo = new RoundedBoxGeometry(0.95, 3.1, 0.45, 2, 0.15);
@@ -350,6 +372,18 @@ export function buildAnalog(cfg) {
       g.rotation.z = -a;
       dialG.add(g);
     }
+  }
+  // logo Kala timbul: cincin dan huruf K yang juga berupa dua jarum
+  {
+    const lg = new THREE.Group(); lg.position.set(0, 9.3, 2.05); lg.scale.setScalar(0.022); dialG.add(lg);
+    const lm = idxM;
+    add(lg, new THREE.TorusGeometry(52, 2.6, 8, 64), lm, 0, 0, 2);
+    const bar = (x1, y1, x2, y2) => {
+      const L = Math.hypot(x2 - x1, y2 - y1);
+      const b = add(lg, new RoundedBoxGeometry(5, L + 4.5, 5, 1, 2), lm, (x1 + x2) / 2 - 60, -((y1 + y2) / 2 - 60), 2.5);
+      b.rotation.z = -Math.atan2(x2 - x1, -(y2 - y1));
+    };
+    bar(47, 35, 47, 85); bar(49, 63, 77, 37); bar(58, 55, 78, 85);
   }
   let dateMesh = null;
   if (c.date) {
