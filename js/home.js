@@ -1,6 +1,6 @@
 // Halaman galeri: berjalan ke samping melewati empat ruang. Tiap ruang punya
 // lapisan paralaks sendiri, jamnya bisa diseret, dan sekali klik membuka halamannya.
-import { $, $$, gsap, ScrollTrigger, reduced, progress, nextFrame, waitFonts, addView, Spin, start, setupReveals, onFrame, go, lenis } from './stage.js';
+import { $, $$, gsap, ScrollTrigger, reduced, progress, nextFrame, waitFonts, addView, Spin, start, setupReveals, onFrame, go, lenis, tickSound, buzz, renderer, scene, camera } from './stage.js';
 import { buildAnalog, buildDigital } from './watch.js';
 import { WATCHES, PRESETS, rupiah } from './data.js';
 
@@ -98,7 +98,8 @@ await waitFonts();
 progress(15);
 await nextFrame();
 const views = [];
-for (let i = 0; i < WATCHES.length; i++) {
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function buildRoom(i) {
   const w = WATCHES[i];
   const stageEl = $('.scene-stage', scenes[i + 1]);
   const built = w.model === 'digital' ? buildDigital() : buildAnalog(PRESETS[w.model]);
@@ -109,10 +110,13 @@ for (let i = 0; i < WATCHES.length; i++) {
   v.enter = 0;
   stageEl.addEventListener('pointerenter', () => gsap.to(v, { hover: 1, duration: 0.6, ease: 'power3.out' }));
   stageEl.addEventListener('pointerleave', () => gsap.to(v, { hover: 0, duration: 0.7, ease: 'power3.out' }));
-  views.push(v);
-  progress(15 + (i + 1) * 20);
-  await nextFrame();
+  views[i] = v;
+  return v;
 }
+// hanya jam pertama yang ditunggu; tiga lainnya dibangun di latar setelah halaman terbuka
+await buildRoom(0);
+progress(70);
+await nextFrame();
 
 /* ---------- perjalanan ke samping ---------- */
 const N = scenes.length;
@@ -156,6 +160,7 @@ onFrame(() => {
   bar.style.transform = `scaleX(${p.toFixed(4)})`;
   const active = Math.round(p * (N - 1));
   if (active !== lastActive) {
+    if (lastActive !== -1) { tickSound(1.3); buzz(10); }
     lastActive = active;
     vnBtns.forEach((b, i) => b.setAttribute('aria-current', i === active ? 'true' : 'false'));
     vnav.classList.toggle('on-dark', scenes[active].classList.contains('is-dark'));
@@ -179,12 +184,28 @@ $$('.voyage-layer').forEach(l => l.addEventListener('scroll', () => { l.scrollLe
 setupReveals();
 start({
   onReveal() {
-    if (reduced) { views.forEach(v => { v.enter = 1; }); return; }
-    const tl = gsap.timeline({ delay: 0.35 });
-    tl.from($$('.wi', $('.intro-copy h1')), { yPercent: 110, duration: 1.3, ease: 'expo.out', stagger: 0.08 })
-      .from('.intro-logo', { autoAlpha: 0, scale: 0.8, rotate: -40, duration: 1.4, ease: 'expo.out' }, 0)
-      .from('[data-intro]', { autoAlpha: 0, y: 14, duration: 0.8, ease: 'power3.out', stagger: 0.1 }, 0.2)
-      .from('.voyage-nav', { autoAlpha: 0, y: 20, duration: 0.8, ease: 'power3.out' }, 0.4);
-    views.forEach(v => tl.to(v, { enter: 1, duration: 1.6, ease: 'expo.out' }, 0.3));
+    if (!reduced) {
+      const tl = gsap.timeline({ delay: 0.35 });
+      tl.from($$('.wi', $('.intro-copy h1')), { yPercent: 110, duration: 1.3, ease: 'expo.out', stagger: 0.08 })
+        .from('.intro-logo', { autoAlpha: 0, scale: 0.8, rotate: -40, duration: 1.4, ease: 'expo.out' }, 0)
+        .from('[data-intro]', { autoAlpha: 0, y: 14, duration: 0.8, ease: 'power3.out', stagger: 0.1 }, 0.2)
+        .from('.voyage-nav', { autoAlpha: 0, y: 20, duration: 0.8, ease: 'power3.out' }, 0.4);
+    }
+    reveal(views[0], 0.3);
+    loadRest();
   },
 });
+
+function reveal(v, delay = 0) {
+  if (!v) return;
+  if (reduced) v.enter = 1; else gsap.to(v, { enter: 1, duration: 1.6, ease: 'expo.out', delay });
+}
+async function loadRest() {
+  for (let i = 1; i < WATCHES.length; i++) {
+    await wait(120);
+    const v = await buildRoom(i);
+    // kompilasi shader sekarang agar tidak tersendat saat ruangnya didatangi
+    v.built.root.visible = true; renderer.compile(scene, camera); v.built.root.visible = false;
+    reveal(v);
+  }
+}

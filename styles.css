@@ -553,3 +553,13 @@ a.other:hover { border-color: var(--ink); background: rgba(255,255,255,.5); }
 /* tombol di ruang galeri yang gelap */
 .scene.is-dark .btn { border-color: var(--ivory); color: var(--ivory); }
 .scene.is-dark .btn.solid { background: var(--ivory); color: var(--ink); }
+
+/* tombol suara */
+.sound-btn { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; margin-right: -8px; border: 0; border-radius: 50%; background: none; color: inherit; opacity: .7; transition: opacity .3s, background .3s; }
+.sound-btn:hover { opacity: 1; background: rgba(120,96,60,.1); }
+.sound-btn svg { width: 20px; height: 20px; }
+.sound-btn .w1, .sound-btn .w2 { display: none; }
+.sound-btn[aria-pressed="true"] .w1, .sound-btn[aria-pressed="true"] .w2 { display: inline; }
+.sound-btn[aria-pressed="true"] .x { display: none; }
+.nav-links + .sound-btn { margin-left: 0; }
+@media (max-width: 900px) { .sound-btn { margin-left: auto; margin-right: 0; } }

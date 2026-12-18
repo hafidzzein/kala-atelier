@@ -1,5 +1,6 @@
 // Panggung bersama untuk semua halaman: renderer 3D, smooth scroll, kontrol putar,
 // transisi antarhalaman, navigasi, dan animasi muncul saat digulir.
+import { tick as tickSound, buzz, mountSoundToggle } from './feel.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import gsap from 'gsap';
@@ -7,7 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 
 gsap.registerPlugin(ScrollTrigger);
-export { gsap, ScrollTrigger, THREE };
+export { gsap, ScrollTrigger, THREE, tickSound, buzz };
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -220,6 +221,8 @@ export class Spin {
       if (!moved) return;
       const dx = e.clientX - last.x, dy = e.clientY - last.y, dt = Math.max(8, now - last.t) / 1000;
       this.yaw += dx * 0.0095;
+      this.tickAcc = (this.tickAcc || 0) + Math.abs(dx * 0.0095);
+      if (this.tickAcc > 0.32) { this.tickAcc = 0; tickSound(0.7); }
       this.pitch = clamp(this.pitch + (e.pointerType === 'touch' ? 0 : dy * 0.0075), -1.35, 1.35);
       this.vy = this.vy * 0.4 + (dx * 0.0095 / dt) * 0.6;
       this.vp = e.pointerType === 'touch' ? 0 : this.vp * 0.4 + (dy * 0.0075 / dt) * 0.6;
@@ -373,6 +376,7 @@ export function start({ onReveal } = {}) {
   renderer.compile(scene, camera);
   views.forEach(v => { v.built.root.visible = false; });
   setupNavTheme();
+  mountSoundToggle(nav);
   gsap.ticker.add(tick);
   progress(100);
   ScrollTrigger.refresh();

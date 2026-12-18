@@ -587,7 +587,13 @@ export function buildDigital(cfg = {}) {
     ctx.textAlign = 'left'; ctx.fillText('LIGHT', 2.4 * sx, 2.0 * sy); ctx.fillText('MODE', 2.4 * sx, 34 * sy);
     ctx.textAlign = 'right'; ctx.fillText('START', 31.6 * sx, 2.0 * sy); ctx.fillText('RESET', 31.6 * sx, 34 * sy);
     ctx.textAlign = 'center'; ctx.fillStyle = '#1c1a17';
-    ctx.font = `600 58px ${SERIF}`; spacedText(ctx, 'KALA', w / 2, 2.2 * sy, 18);
+    // logo cincin-K tercetak di atas layar
+    ctx.save(); ctx.translate(w / 2, 4.5 * sy); ctx.scale(1.55, 1.55); ctx.translate(-60, -60);
+    ctx.strokeStyle = '#1c1a17'; ctx.fillStyle = '#1c1a17'; ctx.lineCap = 'round';
+    ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(60, 60, 52, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 4.6; ctx.beginPath(); ctx.moveTo(47, 35); ctx.lineTo(47, 85); ctx.moveTo(49, 63); ctx.lineTo(77, 37); ctx.moveTo(58, 55); ctx.lineTo(78, 85); ctx.stroke();
+    ctx.beginPath(); ctx.arc(49, 63, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
     ctx.font = `500 30px ${SANS}`; ctx.fillStyle = '#3a3a3a'; spacedText(ctx, 'MALAM · 100 M · ALARM CHRONO', w / 2, 33.6 * sy, 6);
   });
   const lab = add(frameG, new THREE.PlaneGeometry(34, 36), new THREE.MeshStandardMaterial({ map: labels, transparent: true, depthWrite: false, roughness: 0.5 }), 0, 1.2, 5.13);
