@@ -127,10 +127,8 @@ export function dialTexture(dialKey, { label = 'OTOMATIS', date = false, bezel =
 
     // tulisan
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `600 150px ${SERIF}`;
-    spacedText(ctx, 'KALA', 0, -R * 0.40, 36);
     ctx.font = `400 46px ${SANS}`;
-    spacedText(ctx, 'ATELIER', 0, -R * 0.30, 22);
+    spacedText(ctx, 'ATELIER', 0, -R * 0.24, 22);
     ctx.font = `500 50px ${SANS}`;
     ctx.globalAlpha = 0.85;
     spacedText(ctx, label, 0, R * 0.36, 20);

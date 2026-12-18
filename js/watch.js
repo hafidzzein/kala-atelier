@@ -375,7 +375,7 @@ export function buildAnalog(cfg) {
   }
   // logo Kala timbul: cincin dan huruf K yang juga berupa dua jarum
   {
-    const lg = new THREE.Group(); lg.position.set(0, 9.3, 2.05); lg.scale.setScalar(0.022); dialG.add(lg);
+    const lg = new THREE.Group(); lg.position.set(0, 7.9, 2.05); lg.scale.setScalar(0.055); dialG.add(lg);
     const lm = idxM;
     add(lg, new THREE.TorusGeometry(52, 2.6, 8, 64), lm, 0, 0, 2);
     const bar = (x1, y1, x2, y2) => {
