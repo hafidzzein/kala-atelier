@@ -5,6 +5,11 @@ import { WATCHES, PRESETS, PART_INFO, bySlug, rupiah } from './data.js';
 
 const slug = new URLSearchParams(location.search).get('m');
 const w = bySlug(slug) || WATCHES[0];
+if (!bySlug(slug)) {
+  // slug salah atau kosong: tampilkan Sagara dan beri tahu
+  const t = document.getElementById('toast');
+  setTimeout(() => { t.textContent = slug ? `Jam “${slug}” tidak ada, menampilkan Sagara.` : 'Menampilkan Sagara.'; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 4200); }, 1800);
+}
 const idx = WATCHES.indexOf(w);
 
 /* ---------- isi halaman ---------- */

@@ -133,6 +133,8 @@ vnBtns.forEach(b => b.addEventListener('click', () => {
 
 const layers = bgScenes.map(sc => $$('.layer', sc).map(el => ({ el, depth: +el.dataset.depth })));
 const nav = $('#nav');
+const voyageEl = $('.voyage');
+let navSet = false;
 const bar = $('#vnBar');
 let lastActive = -1;
 onFrame(() => {
@@ -145,19 +147,34 @@ onFrame(() => {
     const v = views[i - 1];
     if (v) v.pose.ry = -0.2 + (off / W) * 1.1; // jam berbelok saat datang dari samping
   });
+  // tema nav mengikuti ruang yang sedang tampil selama galeri masih menutupi bagian atas layar
+  const vb = voyageEl.getBoundingClientRect();
+  const over = vb.top <= 60 && vb.bottom > 60;
+  if (over) { navSet = true; nav.classList.toggle('on-dark', scenes[Math.round(clamp01(-tx / ((N - 1) * W)) * (N - 1))].classList.contains('is-dark')); }
+  else if (navSet) { navSet = false; nav.classList.remove('on-dark'); }
   const p = clamp01(-tx / ((N - 1) * W));
   bar.style.transform = `scaleX(${p.toFixed(4)})`;
   const active = Math.round(p * (N - 1));
   if (active !== lastActive) {
     lastActive = active;
     vnBtns.forEach((b, i) => b.setAttribute('aria-current', i === active ? 'true' : 'false'));
-    const inVoyage = st.isActive || scrollY < st.end;
-    nav.classList.toggle('on-dark', inVoyage && scenes[active].classList.contains('is-dark'));
     vnav.classList.toggle('on-dark', scenes[active].classList.contains('is-dark'));
   }
 });
 const clamp01 = x => Math.min(1, Math.max(0, x));
-ScrollTrigger.create({ trigger: '.voyage', start: 'bottom 40px', onEnter: () => nav.classList.remove('on-dark'), onLeaveBack: () => { lastActive = -1; } });
+
+// Tab ke jam di ruang lain: bawa layar ke ruang itu agar fokus tidak tersangkut di luar layar
+trackFg.addEventListener('focusin', e => {
+  const sc = e.target.closest('.scene');
+  const i = scenes.indexOf(sc);
+  if (i < 0 || !st.isActive && scrollY > st.end) return;
+  const y = st.start + (st.end - st.start) * (i / (N - 1));
+  if (Math.abs(scrollY - y) < innerHeight * 0.4) return;
+  lenis ? lenis.scrollTo(y, { duration: 1.1, immediate: reduced }) : scrollTo(0, y);
+  // browser menggeser panel yang di-overflow; kembalikan agar hanya gerak GSAP yang berlaku
+  $$('.voyage-layer').forEach(l => { l.scrollLeft = 0; });
+});
+$$('.voyage-layer').forEach(l => l.addEventListener('scroll', () => { l.scrollLeft = 0; }));
 
 setupReveals();
 start({
