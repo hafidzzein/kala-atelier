@@ -130,7 +130,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .lbl { position: absolute; left: 0; top: 0; color: var(--ivory); opacity: 0; transition: opacity .35s; white-space: nowrap; will-change: transform; }
 .lbl .dot { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold2); box-shadow: 0 0 0 4px rgba(212,183,127,.22); }
 .lbl .stem { position: absolute; left: 0; width: 1px; background: rgba(212,183,127,.6); }
-.lbl .txt { position: absolute; left: 0; transform: translateX(-50%); text-align: center; }
+.lbl .txt { position: absolute; left: 0; transform: translateX(-50%); text-align: center; width: max-content; max-width: 168px; white-space: normal; text-wrap: balance; }
 .lbl b { display: block; font-family: var(--serif); font-weight: 400; font-size: 18px; line-height: 1.1; }
 .lbl span { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: rgba(232,224,209,.66); }
 
@@ -572,3 +572,6 @@ a.other:hover { border-color: var(--ink); background: rgba(255,255,255,.5); }
 .sound-btn[aria-pressed="true"] .x { display: none; }
 .nav-links + .sound-btn { margin-left: 0; }
 @media (max-width: 900px) { .sound-btn { margin-left: auto; margin-right: 0; } }
+
+/* halo gelap tipis agar garis label lain tidak memotong tulisan */
+.lbl .txt { text-shadow: 0 0 6px #16171a, 0 0 6px #16171a, 0 0 12px #16171a; }

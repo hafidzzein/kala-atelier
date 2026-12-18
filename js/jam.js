@@ -121,7 +121,7 @@ const labelsEl = $('#labels');
 labelsEl.innerHTML = built.parts.map(p => `<div class="lbl"><i class="dot"></i><i class="stem"></i><div class="txt"><b>${p.label}</b><span>${p.sub}</span></div></div>`).join('');
 const labelNodes = $$('.lbl', labelsEl).map((el, i) => ({ el, part: built.parts[i], stem: $('.stem', el), txt: $('.txt', el) }));
 const bar = $('#explodeBar');
-let labelsShown = false;
+let labelsShown = false, measuredW = 0, tierStep = 48;
 
 function placeLabels() {
   const on = mode === 'bedah' && v.cur && v.cur.e > 0.42 && built.root.visible;
@@ -131,29 +131,43 @@ function placeLabels() {
   }
   labelsShown = true;
   const W = innerWidth, ar = anchors.bedah.getBoundingClientRect();
+  // ukur sekali (dan ulang saat lebar layar berubah) agar jarak mengikuti ukuran teks sebenarnya
+  if (measuredW !== W) {
+    labelNodes.forEach(n => { n.w = n.txt.offsetWidth; n.h = n.txt.offsetHeight; });
+    tierStep = Math.max(...labelNodes.map(n => n.h)) + 10;
+    measuredW = W;
+  }
   const pts = labelNodes.map(n => ({ n, ...project(n.part.obj) })).sort((a, b) => a.x - b.x);
-  // label masuk ke baris atas atau bawah, tiap baris punya dua tingkat agar tidak bertumpuk
-  const GAP = W < 700 ? 96 : 150;
-  const rows = [[], []];
+  // tiap baris punya dua tingkat; label ditaruh di tingkat yang ruang mendatarnya masih cukup
+  const PAD = 18;
+  const rows = [[], []];                      // isi: { x, w } label terakhir per tingkat
+  const fits = (slot, q) => !slot || (q.x - q.n.w / 2) - (slot.x + slot.w / 2) >= PAD;
   let pref = 0;
   pts.forEach(q => {
     let pick = null;
     for (const r of [pref, 1 - pref]) {
-      const tier = rows[r].findIndex(x => q.x - x >= GAP);
-      if (tier >= 0) { pick = [r, tier]; break; }
-      if (rows[r].length < 2) { pick = [r, rows[r].length]; rows[r].push(-1e9); break; }
+      for (let t = 0; t < 2; t++) if (fits(rows[r][t], q)) { pick = [r, t]; break; }
+      if (pick) break;
     }
-    if (!pick) pick = [pref, 0];
+    if (!pick) {
+      // semua tingkat penuh: pakai yang labelnya paling jauh di kiri agar tumpang tindihnya paling kecil
+      let best = [pref, 0], gap = -1e9;
+      for (const r of [0, 1]) for (let t = 0; t < 2; t++) {
+        const sl = rows[r][t]; const g = sl ? (q.x - q.n.w / 2) - (sl.x + sl.w / 2) : 1e9;
+        if (g > gap) { gap = g; best = [r, t]; }
+      }
+      pick = best;
+    }
     const [r, tier] = pick;
-    rows[r][tier] = q.x;
+    rows[r][tier] = { x: q.x, w: q.n.w };
     pref = 1 - r;
     const up = r === 0, n = q.n;
-    const row = up ? ar.top + 46 - tier * 40 : ar.bottom - 6 + tier * 40;
+    const row = up ? ar.top + 52 - tier * tierStep : ar.bottom - 6 + tier * tierStep;
     const len = Math.max(12, up ? q.y - row : row - q.y);
     n.el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`;
     n.stem.style.top = up ? `-${len}px` : '0px';
     n.stem.style.height = len + 'px';
-    n.txt.style.top = up ? `-${len + 42}px` : `${len + 6}px`;
+    n.txt.style.top = up ? `-${len + n.h + 6}px` : `${len + 6}px`;
     n.el.style.opacity = '1';
   });
 }
