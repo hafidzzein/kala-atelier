@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kala Atelier · Galeri Jam</title>
-  <meta name="description" content="Kala Atelier: galeri jam analog otomatis, kuarsa, surya, dan digital. Bedah mesinnya, lalu rakit jammu sendiri.">
+  <meta name="description" content="Galeri Kala Atelier: pilih jam otomatis, kuarsa, surya, atau digital, bedah mesinnya, lalu rakit jammu sendiri.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -13,216 +13,83 @@
   {
     "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/index.js",
+      "gsap/ScrollTrigger": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/ScrollTrigger.js",
+      "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.mjs"
     }
   }
   </script>
 </head>
-<body>
-  <div class="loader" id="loader">
-    <div class="loader-mark">KALA</div>
-    <div class="loader-bar"><i id="loaderBar"></i></div>
-    <p id="loaderText">Menyiapkan ruang pamer</p>
+<body class="page-home">
+  <div class="curtain" id="curtain" aria-hidden="true">
+    <div class="curtain-mark">KALA</div>
+    <div class="curtain-bar"><i id="curtainBar"></i></div>
   </div>
 
   <header class="nav" id="nav">
-    <a class="brand" href="#hero" aria-label="Kala Atelier, ke atas">
-      <span>KALA</span><small>ATELIER</small>
-    </a>
-    <nav>
-      <a href="#otomatis">Koleksi</a>
-      <a href="#bedah">Bedah mesin</a>
-      <a href="#rakit">Rakit jammu</a>
+    <a class="brand" href="index.html" aria-label="Kala Atelier, galeri"><span>KALA</span><small>ATELIER</small></a>
+    <nav class="nav-links" aria-label="Utama">
+      <a href="index.html" aria-current="page">Galeri</a>
+      <a href="jam.html?m=sagara">Sagara</a>
+      <a href="jam.html?m=embun">Embun</a>
+      <a href="jam.html?m=fajar">Fajar</a>
+      <a href="jam.html?m=malam">Malam</a>
+      <a href="rakit.html" class="nav-cta">Rakit jammu</a>
     </nav>
-    <span class="nav-clock" id="navClock">--:--</span>
+    <span class="nav-clock" id="navClock" aria-label="Waktu sekarang">--:--:--</span>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-label="Buka menu"><i></i><i></i></button>
   </header>
 
   <canvas id="stage" aria-hidden="true"></canvas>
-  <div class="labels" id="labels" aria-hidden="true"></div>
 
   <main>
-    <!-- HERO: galeri -->
-    <section class="hero scene" id="hero" data-scene="hero">
-      <div class="gallery" aria-hidden="true">
-        <div class="arch side left"></div>
-        <div class="arch center"><div class="arch-light"></div></div>
-        <div class="arch side right"></div>
-        <div class="floor"></div>
-        <div class="plinth"><div class="plinth-top"></div></div>
+    <!-- GALERI -->
+    <section class="gallery-hero" id="galeri">
+      <div class="room" aria-hidden="true">
+        <div class="room-wall"></div>
+        <div class="room-glow"></div>
+        <div class="room-floor"></div>
       </div>
-      <h1 class="hero-word" aria-label="Kala Atelier">Kala</h1>
-      <div class="anchor hero-anchor" data-anchor></div>
-      <div class="hero-foot">
-        <div class="hero-copy">
-          <p class="eyebrow">Galeri jam · Koleksi 2027</p>
-          <p class="hero-lead">Empat cara menghitung waktu, dari gerak tanganmu sampai seberkas cahaya. Setiap jam di sini digambar langsung di layarmu dan berdetak sesuai waktu sekarang.</p>
-        </div>
-        <div class="hero-cta">
-          <a class="btn solid" href="#otomatis">Masuki galeri</a>
-          <a class="btn line" href="#rakit">Rakit jammu</a>
-        </div>
+      <div class="gallery-head">
+        <p class="eyebrow" data-intro>Galeri jam · Koleksi 2027</p>
+        <h1 data-split data-split-now>Pilih <em>waktumu.</em></h1>
       </div>
-      <div class="scroll-cue" aria-hidden="true"><span></span>Gulir</div>
+
+      <div class="niches" id="niches"><!-- diisi home.js --></div>
+
+      <p class="gallery-hint" data-intro>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4" /></svg>
+        Seret jam untuk memutar, klik untuk masuk
+      </p>
     </section>
 
-    <!-- EMPAT JENIS -->
-    <section class="type scene" id="otomatis" data-scene="type" data-model="auto">
-      <div class="type-inner">
-        <span class="type-word" aria-hidden="true">Otomatis</span>
-        <div class="type-copy">
-          <p class="type-index"><b>01</b> / 04</p>
-          <p class="eyebrow">Analog · Tenaga gerak tubuh</p>
-          <h2>Sagara</h2>
-          <p class="type-tag">Tidak butuh baterai. Ia hidup dari gerak tanganmu.</p>
-          <p>Rotor setengah lingkaran di balik case berayun setiap kali pergelangan tanganmu bergerak, memutar pegas utama. Roda balans lalu membagi tenaga itu menjadi delapan ketukan per detik, sehingga jarum detiknya menyapu halus.</p>
-          <dl class="facts">
-            <div><dt>Cadangan</dt><dd>42 jam</dd></div>
-            <div><dt>Getaran</dt><dd>28.800/jam</dd></div>
-            <div><dt>Tahan air</dt><dd>100 m</dd></div>
-          </dl>
-          <div class="type-foot">
-            <span class="price">Rp 8.450.000</span>
-            <a class="btn line small" href="#bedah" data-bedah="auto">Bedah mesinnya</a>
-            <a class="btn solid small" href="#rakit" data-rakit="auto">Rakit versimu</a>
-          </div>
-        </div>
-        <div class="anchor type-anchor" data-anchor><div class="pedestal"></div></div>
+    <!-- DAFTAR KOLEKSI -->
+    <section class="collection" id="koleksi">
+      <div class="collection-head">
+        <p class="eyebrow" data-reveal>Empat cara menghitung waktu</p>
+        <h2 data-split>Dari gerak tangan sampai <em>seberkas cahaya.</em></h2>
       </div>
+      <ol class="rows" id="rows"></ol>
     </section>
 
-    <section class="type scene" id="kuarsa" data-scene="type" data-model="quartz">
-      <div class="type-inner">
-        <span class="type-word" aria-hidden="true">Kuarsa</span>
-        <div class="type-copy">
-          <p class="type-index"><b>02</b> / 04</p>
-          <p class="eyebrow">Analog · Tenaga baterai</p>
-          <h2>Embun</h2>
-          <p class="type-tag">Satu detik, satu lompatan yang tepat.</p>
-          <p>Baterai sekecil kancing membuat kristal kuarsa bergetar 32.768 kali per detik. Sirkuit menghitung getaran itu dan mengirim satu pulsa tiap detik ke motor kecil, sehingga jarum detiknya melompat dengan pasti.</p>
-          <dl class="facts">
-            <div><dt>Akurasi</dt><dd>± 15 dtk/bln</dd></div>
-            <div><dt>Baterai</dt><dd>± 3 tahun</dd></div>
-            <div><dt>Tebal</dt><dd>7,2 mm</dd></div>
-          </dl>
-          <div class="type-foot">
-            <span class="price">Rp 4.950.000</span>
-            <a class="btn line small" href="#bedah" data-bedah="quartz">Bedah mesinnya</a>
-            <a class="btn solid small" href="#rakit" data-rakit="quartz">Rakit versimu</a>
-          </div>
-        </div>
-        <div class="anchor type-anchor" data-anchor><div class="pedestal"></div></div>
-      </div>
-    </section>
-
-    <section class="type scene" id="surya" data-scene="type" data-model="solar">
-      <div class="type-inner">
-        <span class="type-word" aria-hidden="true">Surya</span>
-        <div class="type-copy">
-          <p class="type-index"><b>03</b> / 04</p>
-          <p class="eyebrow">Analog · Tenaga cahaya</p>
-          <h2>Fajar</h2>
-          <p class="type-tag">Diisi matahari, lampu kamar, atau cahaya jendela.</p>
-          <p>Dial birunya cukup tipis untuk meloloskan cahaya ke sel surya di bawahnya. Listrik yang dihasilkan disimpan di baterai isi ulang. Penuh sekali, Fajar tetap berjalan sekitar enam bulan di tempat gelap.</p>
-          <dl class="facts">
-            <div><dt>Cadangan</dt><dd>± 6 bulan</dd></div>
-            <div><dt>Ganti baterai</dt><dd>Tidak perlu</dd></div>
-            <div><dt>Tahan air</dt><dd>200 m</dd></div>
-          </dl>
-          <div class="type-foot">
-            <span class="price">Rp 6.300.000</span>
-            <a class="btn line small" href="#bedah" data-bedah="solar">Bedah mesinnya</a>
-            <a class="btn solid small" href="#rakit" data-rakit="solar">Rakit versimu</a>
-          </div>
-        </div>
-        <div class="anchor type-anchor" data-anchor><div class="pedestal"></div></div>
-      </div>
-    </section>
-
-    <section class="type scene dark" id="digital" data-scene="type" data-model="digital">
-      <div class="type-inner">
-        <span class="type-word" aria-hidden="true">Digital</span>
-        <div class="type-copy">
-          <p class="type-index"><b>04</b> / 04</p>
-          <p class="eyebrow">Digital · Tenaga baterai</p>
-          <h2>Malam</h2>
-          <p class="type-tag">Angka terang di atas layar hitam.</p>
-          <p>Layar LCD negatif yang kontras di malam hari, dibingkai pelat baja disikat di atas cangkang resin tahan benturan. Bilah di bawah angka menghitung detik, lengkap dengan lampu latar, alarm, dan stopwatch.</p>
-          <dl class="facts">
-            <div><dt>Layar</dt><dd>LCD negatif</dd></div>
-            <div><dt>Baterai</dt><dd>± 3 tahun</dd></div>
-            <div><dt>Tahan air</dt><dd>100 m</dd></div>
-          </dl>
-          <div class="type-foot">
-            <span class="price">Rp 1.850.000</span>
-            <a class="btn line small" href="#bedah" data-bedah="digital">Bedah isinya</a>
-          </div>
-        </div>
-        <div class="anchor type-anchor" data-anchor><div class="pedestal"></div></div>
-      </div>
-    </section>
-
-    <!-- BEDAH -->
-    <section class="bedah scene dark" id="bedah" data-scene="bedah">
-      <div class="bedah-inner">
-        <div class="bedah-head">
-          <p class="eyebrow">Bedah mesin</p>
-          <h2>Di balik <em>dial.</em></h2>
-          <p>Gulir pelan-pelan. Jamnya terurai lapis demi lapis, dari kaca safir sampai tutup belakang.</p>
-        </div>
-        <div class="anchor bedah-anchor" data-anchor></div>
-        <div class="bedah-foot">
-          <div class="tabs" role="tablist" aria-label="Pilih jenis jam">
-            <button role="tab" data-tab="auto" aria-selected="true">Otomatis</button>
-            <button role="tab" data-tab="quartz" aria-selected="false">Kuarsa</button>
-            <button role="tab" data-tab="solar" aria-selected="false">Surya</button>
-            <button role="tab" data-tab="digital" aria-selected="false">Digital</button>
-          </div>
-          <div class="bedah-progress"><span>Utuh</span><div class="track"><i id="explodeBar"></i></div><span>Terurai</span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- RAKIT -->
-    <section class="rakit scene" id="rakit" data-scene="rakit">
-      <div class="rakit-head">
-        <p class="eyebrow">Atelier</p>
-        <h2>Rakit <em>jammu.</em></h2>
-        <p>Pilih mesin, case, dial, jarum, dan tali. Jam di kiri berubah seketika. Seret untuk memutarnya.</p>
-      </div>
-      <div class="rakit-grid">
-        <div class="rakit-stage">
-          <div class="anchor rakit-anchor" data-anchor></div>
-          <div class="drag-zone" id="dragZone" aria-label="Seret untuk memutar jam"></div>
-          <div class="stage-tools">
-            <button class="btn line small" id="flipBtn">Lihat belakang</button>
-            <button class="btn line small" id="resetView">Atur ulang</button>
-          </div>
-          <p class="drag-hint">Seret untuk memutar</p>
-        </div>
-        <aside class="panel" id="panel">
-          <div id="options"></div>
-          <div class="summary">
-            <div class="summary-row"><span>Rancanganmu</span><b id="sumName">Kala Rakitan</b></div>
-            <ul id="sumList"></ul>
-            <div class="total"><span>Total</span><b id="sumPrice">Rp 0</b></div>
-            <div class="summary-actions">
-              <button class="btn line" id="shareBtn">Salin tautan rancangan</button>
-              <button class="btn solid" id="orderBtn">Pesan</button>
-            </div>
-          </div>
-        </aside>
+    <!-- AJAKAN MERAKIT -->
+    <section class="band dark">
+      <div class="band-inner">
+        <p class="eyebrow" data-reveal>Atelier</p>
+        <h2 data-split>Rakit <em>jammu</em> sendiri.</h2>
+        <p data-reveal>Pilih mesin, case, dial, jarum, dan tali. Jamnya berubah saat itu juga, dan rancanganmu bisa dibagikan lewat tautan.</p>
+        <a class="btn solid" href="rakit.html" data-reveal>Mulai merakit</a>
       </div>
     </section>
   </main>
 
   <footer class="footer">
     <div class="brand"><span>KALA</span><small>ATELIER</small></div>
-    <p>Kala Atelier adalah merek fiktif untuk keperluan desain. Nama, logo, dan semua desain jamnya orisinal dan tidak meniru merek mana pun.</p>
+    <p>Kala Atelier adalah merek fiktif untuk keperluan desain. Nama, logo, kaliber, dan semua desain jamnya orisinal dan tidak meniru merek mana pun.</p>
     <p class="fine">© 2027 Kala Atelier · Harga dalam Rupiah</p>
   </footer>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/home.js"></script>
 </body>
 </html>

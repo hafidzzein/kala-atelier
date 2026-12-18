@@ -562,12 +562,12 @@ export function buildDigital(cfg = {}) {
   // layar
   const lcdG = new THREE.Group(); watch.add(lcdG);
   const lcd = T.createLCD({ bg: '#05080a', on: '#62f0de', off: 'rgba(98,240,222,0.07)', lit: '#0c3a37' });
-  add(lcdG, new THREE.PlaneGeometry(27, 19.5), new THREE.MeshStandardMaterial({ map: lcd.texture, emissiveMap: lcd.texture, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.35 }), 0, 1.2, 3.4);
+  add(lcdG, new THREE.PlaneGeometry(27, 19.5), new THREE.MeshStandardMaterial({ map: lcd.texture, emissiveMap: lcd.texture, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.35 }), 0, 1.2, 4.3);
   const lf = roundRect(29.5, 22, 2.8); lf.holes.push(roundRectPath(27, 19.5, 2.6));
-  add(lcdG, extrude(lf, 0.6, 0), paint(0x0b0c0d, 0.6), 0, 1.2, 3.0);
+  add(lcdG, extrude(lf, 0.6, 0), paint(0x0b0c0d, 0.6), 0, 1.2, 3.95);
 
   const glassG = new THREE.Group(); watch.add(glassG);
-  add(glassG, new THREE.PlaneGeometry(27.4, 19.9), glassMat(), 0, 1.2, 4.6);
+  add(glassG, new THREE.PlaneGeometry(27.4, 19.9), glassMat(), 0, 1.2, 4.9);
 
   // PCB, baterai, tutup
   const pcbG = new THREE.Group(); watch.add(pcbG);
@@ -597,7 +597,7 @@ export function buildDigital(cfg = {}) {
   ];
   parts.forEach(p => { p.base = p.obj.position.z; });
   function setExplode(e) { parts.forEach(p => { p.obj.position.z = p.base + p.dz * e; }); strapG.visible = e < 0.02; }
-  function update(now, d) { lcd.draw(d); }
+  function update(now, d) { lcd.draw(d, { lit: !!root.userData.lit }); }
   return { root, watch, parts, setExplode, update, config: c, kind: 'digital', dispose: () => disposeTree(root) };
 }
 
