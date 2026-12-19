@@ -1,10 +1,10 @@
 # Mengisi area kosong atlas dengan warna tepi terdekat (pull-push), lalu menyimpan WebP.
-#   python tools/isi_tepi.py <folder hasil panggang> assets/ruang
+#   python tools/isi_tepi.py <folder hasil panggang> assets/ruang [nomor ruang, misalnya 56]
 import sys, os
 import numpy as np
 from PIL import Image
 src, dst = sys.argv[1:3]
-for i in range(5):
+for i in (int(x) for x in (sys.argv[3] if len(sys.argv) > 3 else '01234')):
     a = np.asarray(Image.open(os.path.join(src, f'ruang{i}.png')).convert('RGB'), np.float32)
     w = (a.sum(2, keepdims=True) > 0).astype(np.float32)
     lv = [(a * w, w)]

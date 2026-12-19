@@ -422,49 +422,120 @@ function bolt(ctx, x, y, s, color) {
   ctx.closePath(); ctx.fill();
 }
 
-// Fajar: cakrawala matahari terbit, jam besar di tengah, dan garis detik di tepi
-export const createRoundFace = () => liveFace(900, 900, (ctx, d) => {
-  const R = 450; ctx.translate(R, R);
-  const sky = ctx.createRadialGradient(0, 470, 40, 0, 470, 620);
-  sky.addColorStop(0, '#ffb45e'); sky.addColorStop(0.35, '#d9572f'); sky.addColorStop(0.72, '#3d1522'); sky.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = sky; ctx.fillRect(-R, -R, 900, 900);
-  const s = d.getSeconds();
-  for (let i = 0; i < 60; i++) {
-    const a = i / 60 * Math.PI * 2, big = i % 5 === 0;
-    ctx.strokeStyle = i <= s ? '#ffc37d' : 'rgba(255,255,255,.22)'; ctx.lineWidth = big ? 9 : 5;
-    ctx.beginPath(); ctx.moveTo(Math.sin(a) * 428, -Math.cos(a) * 428); ctx.lineTo(Math.sin(a) * (big ? 396 : 408), -Math.cos(a) * (big ? 396 : 408)); ctx.stroke();
-  }
-  ctx.fillStyle = '#fff';
-  ctx.font = `400 270px ${SANS}`; ctx.fillText(`${two(d.getHours())}:${two(d.getMinutes())}`, 0, -6);
-  ctx.font = `400 54px ${SANS}`; ctx.fillStyle = '#ffd9ae';
-  ctx.fillText(`${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`, 0, -190);
-  heart(ctx, -168, 206, 25, '#fff'); bolt(ctx, 92, 206, 32, '#fff');
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `500 62px ${SANS}`;
-  ctx.fillText('68', -126, 210); ctx.fillText('84%', 124, 210);
-});
+// Warna aksen layar: hi/mid/low untuk gradasi, soft untuk teks kecil.
+export const ACCENTS = {
+  amber:  { name: 'Amber',  hi: '#ffb45e', mid: '#d9572f', low: '#3d1522', soft: '#ffd9ae' },
+  emas:   { name: 'Gold',   hi: '#f4dcae', mid: '#c08f4c', low: '#33230f', soft: '#e9c98c' },
+  koral:  { name: 'Coral',  hi: '#ff9d8c', mid: '#d63f55', low: '#35112b', soft: '#ffc9bf' },
+  mint:   { name: 'Mint',   hi: '#9df0c4', mid: '#1f9a78', low: '#0a2e30', soft: '#c3f5dc' },
+  langit: { name: 'Sky',    hi: '#a5dcff', mid: '#2f7fd0', low: '#101f4a', soft: '#cbe9ff' },
+  ungu:   { name: 'Violet', hi: '#d9b8ff', mid: '#7f4fd0', low: '#251247', soft: '#e8d6ff' },
+};
+export const FACES = { fajar: 'Sunrise', tumpuk: 'Stack', klasik: 'Classic', cincin: 'Rings' };
 
-// Malam: jam dan menit ditumpuk besar, dua baris kecil di bawahnya
-export const createSquareFace = () => liveFace(820, 996, (ctx, d) => {
-  ctx.textAlign = 'left';
-  ctx.font = `500 56px ${SANS}`; ctx.fillStyle = '#e9c98c'; ctx.fillText(DAYS[d.getDay()], 84, 104);
-  ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(`${d.getDate()} ${MONTHS[d.getMonth()]}`, 736, 104);
-  ctx.textAlign = 'left';
-  ctx.font = `500 400px ${SANS}`; ctx.fillText(two(d.getHours()), 58, 330);
-  const g = ctx.createLinearGradient(0, 480, 0, 780); g.addColorStop(0, '#f4dcae'); g.addColorStop(1, '#c08f4c');
-  ctx.fillStyle = g; ctx.fillText(two(d.getMinutes()), 58, 646);
-  // detik: busur kecil di kanan atas
-  const s = d.getSeconds(), cx = 662, cy = 330;
-  ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.arc(cx, cy, 78, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = '#e9c98c'; ctx.beginPath(); ctx.arc(cx, cy, 78, -Math.PI / 2, -Math.PI / 2 + (s + 0.01) / 60 * Math.PI * 2); ctx.stroke();
-  ctx.textAlign = 'center'; ctx.font = `500 66px ${SANS}`; ctx.fillStyle = '#fff'; ctx.fillText(two(s), cx, cy + 4);
-  heart(ctx, cx - 42, 646, 24, '#ff6a55');
-  ctx.fillStyle = '#fff'; ctx.font = `500 60px ${SANS}`; ctx.textAlign = 'left'; ctx.fillText('62', cx - 2, 650);
-  // bilah baterai
-  bolt(ctx, 108, 880, 34, '#7fe0a4');
-  ctx.lineWidth = 18; ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.moveTo(166, 880); ctx.lineTo(560, 880); ctx.stroke();
-  ctx.strokeStyle = '#7fe0a4'; ctx.beginPath(); ctx.moveTo(166, 880); ctx.lineTo(166 + 394 * 0.91, 880); ctx.stroke();
-  ctx.font = `500 56px ${SANS}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.fillText('91%', 726, 884);
-});
+const hhmm = d => `${two(d.getHours())}:${two(d.getMinutes())}`;
+const dateLine = d => `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+function arc(ctx, x, y, r, w, f, color, back = 'rgba(255,255,255,.16)') {
+  ctx.lineWidth = w;
+  ctx.strokeStyle = back; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.max(0.002, f) * Math.PI * 2); ctx.stroke();
+}
+// jarak dari pusat ke tepi layar pada sudut a (layar persegi mengikuti bingkainya)
+const reach = (round, a, hw, hh) => (round ? hw : Math.min(hw / Math.max(1e-6, Math.abs(Math.sin(a))), hh / Math.max(1e-6, Math.abs(Math.cos(a))), Math.hypot(hw, hh) * 0.86));
+
+// Tiap muka: (ctx, waktu, bulat?, aksen), titik 0,0 di tengah layar.
+const PAINT = {
+  // cakrawala matahari terbit, jam besar di tengah, garis detik di tepi
+  fajar(ctx, d, round, ac) {
+    const W = round ? 450 : 410, H = round ? 450 : 498, y0 = H + 20;
+    const sky = ctx.createRadialGradient(0, y0, 40, 0, y0, H * 1.38);
+    sky.addColorStop(0, ac.hi); sky.addColorStop(0.35, ac.mid); sky.addColorStop(0.72, ac.low); sky.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sky; ctx.fillRect(-W, -H, W * 2, H * 2);
+    const s = d.getSeconds();
+    if (round) for (let i = 0; i < 60; i++) {
+      const a = i / 60 * Math.PI * 2, big = i % 5 === 0;
+      ctx.strokeStyle = i <= s ? ac.hi : 'rgba(255,255,255,.22)'; ctx.lineWidth = big ? 9 : 5;
+      ctx.beginPath(); ctx.moveTo(Math.sin(a) * 428, -Math.cos(a) * 428); ctx.lineTo(Math.sin(a) * (big ? 396 : 408), -Math.cos(a) * (big ? 396 : 408)); ctx.stroke();
+    }
+    else {
+      ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.moveTo(-270, 130); ctx.lineTo(270, 130); ctx.stroke();
+      ctx.strokeStyle = ac.hi; ctx.beginPath(); ctx.moveTo(-270, 130); ctx.lineTo(-270 + 540 * s / 59, 130); ctx.stroke();
+    }
+    const yd = round ? -190 : -240, yb = round ? 206 : 290;
+    ctx.fillStyle = '#fff'; ctx.font = `400 ${round ? 270 : 262}px ${SANS}`; ctx.fillText(hhmm(d), 0, round ? -6 : -50);
+    ctx.font = `400 54px ${SANS}`; ctx.fillStyle = ac.soft; ctx.fillText(dateLine(d), 0, yd);
+    heart(ctx, -168, yb, 25, '#fff'); bolt(ctx, 92, yb, 32, '#fff');
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `500 62px ${SANS}`;
+    ctx.fillText('68', -126, yb + 4); ctx.fillText('84%', 124, yb + 4);
+  },
+  // jam dan menit ditumpuk besar
+  tumpuk(ctx, d, round, ac) {
+    const s = d.getSeconds();
+    const g = ctx.createLinearGradient(0, -18, 0, 282); g.addColorStop(0, ac.hi); g.addColorStop(1, ac.mid);
+    if (round) {
+      ctx.font = `500 330px ${SANS}`; ctx.fillStyle = '#fff'; ctx.fillText(two(d.getHours()), -70, -128);
+      ctx.fillStyle = g; ctx.fillText(two(d.getMinutes()), -70, 142);
+      arc(ctx, 242, -8, 72, 13, (s + 0.01) / 60, ac.soft);
+      ctx.font = `500 62px ${SANS}`; ctx.fillStyle = '#fff'; ctx.fillText(two(s), 242, -4);
+      ctx.font = `500 46px ${SANS}`; ctx.fillStyle = ac.soft; ctx.fillText(`${DAYS[d.getDay()].slice(0, 3)} ${d.getDate()}`, 0, -330);
+      heart(ctx, -52, 326, 20, '#ff6a55'); ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText('62', -14, 330);
+      return;
+    }
+    ctx.translate(-410, -498);
+    ctx.textAlign = 'left';
+    ctx.font = `500 56px ${SANS}`; ctx.fillStyle = ac.soft; ctx.fillText(DAYS[d.getDay()], 84, 104);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(`${d.getDate()} ${MONTHS[d.getMonth()]}`, 736, 104);
+    ctx.textAlign = 'left';
+    ctx.font = `500 400px ${SANS}`; ctx.fillText(two(d.getHours()), 58, 330);
+    const g2 = ctx.createLinearGradient(0, 480, 0, 780); g2.addColorStop(0, ac.hi); g2.addColorStop(1, ac.mid);
+    ctx.fillStyle = g2; ctx.fillText(two(d.getMinutes()), 58, 646);
+    // detik: busur kecil di kanan atas
+    const cx = 662, cy = 330;
+    arc(ctx, cx, cy, 78, 14, (s + 0.01) / 60, ac.soft);
+    ctx.textAlign = 'center'; ctx.font = `500 66px ${SANS}`; ctx.fillStyle = '#fff'; ctx.fillText(two(s), cx, cy + 4);
+    heart(ctx, cx - 42, 646, 24, '#ff6a55');
+    ctx.fillStyle = '#fff'; ctx.font = `500 60px ${SANS}`; ctx.textAlign = 'left'; ctx.fillText('62', cx - 2, 650);
+    // bilah baterai
+    bolt(ctx, 108, 880, 34, '#7fe0a4');
+    ctx.lineWidth = 18; ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.moveTo(166, 880); ctx.lineTo(560, 880); ctx.stroke();
+    ctx.strokeStyle = '#7fe0a4'; ctx.beginPath(); ctx.moveTo(166, 880); ctx.lineTo(166 + 394 * 0.91, 880); ctx.stroke();
+    ctx.font = `500 56px ${SANS}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.fillText('91%', 726, 884);
+  },
+  // jarum seperti jam analog, dengan tanggal di bawah
+  klasik(ctx, d, round, ac) {
+    const hw = round ? 422 : 372, hh = round ? 422 : 460;
+    for (let i = 0; i < 60; i++) {
+      const a = i / 60 * Math.PI * 2, big = i % 5 === 0, R = reach(round, a, hw, hh), L = big ? 46 : 16;
+      ctx.strokeStyle = big ? '#fff' : 'rgba(255,255,255,.38)'; ctx.lineWidth = big ? 13 : 5;
+      ctx.beginPath(); ctx.moveTo(Math.sin(a) * R, -Math.cos(a) * R); ctx.lineTo(Math.sin(a) * (R - L), -Math.cos(a) * (R - L)); ctx.stroke();
+    }
+    ctx.font = `500 48px ${SANS}`; ctx.fillStyle = ac.soft; ctx.fillText(`${DAYS[d.getDay()].slice(0, 3)} ${d.getDate()}`, 0, 196);
+    const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = d.getHours() % 12 + m / 60;
+    const hand = (turn, L, w, color, tail = 0) => {
+      const a = turn * Math.PI * 2; ctx.strokeStyle = color; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(-Math.sin(a) * tail, Math.cos(a) * tail); ctx.lineTo(Math.sin(a) * L, -Math.cos(a) * L); ctx.stroke();
+    };
+    hand(h / 12, 218, 30, '#fff'); hand(m / 60, 330, 22, '#fff');
+    hand(h / 12, 196, 9, ac.mid); hand(m / 60, 308, 7, ac.mid);
+    hand(s / 60, 356, 7, ac.hi, 70);
+    ctx.fillStyle = ac.hi; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+  },
+  // tiga cincin aktivitas mengelilingi jam
+  cincin(ctx, d, round, ac) {
+    const y = round ? 0 : 66, R = round ? 392 : 344;
+    [[0.82, ac.hi], [0.64, ac.mid], [0.46, '#f4f1ea']].forEach(([f, col], i) => arc(ctx, 0, y, R - i * 50, 36, f, col, 'rgba(255,255,255,.12)'));
+    ctx.fillStyle = '#fff'; ctx.font = `500 ${round ? 172 : 142}px ${SANS}`; ctx.fillText(hhmm(d), 0, y - 14);
+    ctx.font = `500 46px ${SANS}`; ctx.fillStyle = ac.soft; ctx.fillText('8,240 steps', 0, y + (round ? 104 : 90));
+    if (round) { ctx.fillText(`${DAYS[d.getDay()].slice(0, 3)} ${d.getDate()}`, 0, -134); return; }
+    ctx.font = `500 52px ${SANS}`; ctx.textAlign = 'left'; ctx.fillText(DAYS[d.getDay()], -326, -394);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(`${d.getDate()} ${MONTHS[d.getMonth()]}`, 326, -394);
+  },
+};
+export function createFace(round, style, accent) {
+  const w = round ? 900 : 820, h = round ? 900 : 996;
+  return liveFace(w, h, (ctx, d) => { ctx.translate(w / 2, h / 2); PAINT[style](ctx, d, round, ACCENTS[accent]); });
+}
 
 export const cellTexture = label => cached('cell:' + label, () => {
   const c = makeCanvas(512, 256), ctx = c.getContext('2d');

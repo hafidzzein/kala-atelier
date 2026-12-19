@@ -239,7 +239,7 @@ function strapMaterial(key) {
   }
   return null;
 }
-function buildStraps(group, key, caseKey, { width = 20, y0 = 21.6, z0 = -1.6, thick = 3.2 } = {}) {
+function buildStraps(group, key, polished, brushed, { width = 20, y0 = 21.6, z0 = -1.6, thick = 3.2, pins = true } = {}) {
   const s = T.STRAPS[key];
   const top = strapPath(y0, z0, 6, 20, 2.35);
   const paths = [top, mirrorPath(top)];
@@ -258,8 +258,8 @@ function buildStraps(group, key, caseKey, { width = 20, y0 = 21.6, z0 = -1.6, th
     const total = top[top.length - 1].s, all = [];
     if (key === 'butir') {
       // butir padi: baris 5 dan 4 butir berselang-seling
-      const cell = width / 5, bead = inst(new RoundedBoxGeometry(cell * 0.95, 3.5, 2.1, 2, 1.0), caseMat(caseKey), 600);
-      const edge = inst(new RoundedBoxGeometry(cell * 0.46, 3.5, 2.0, 2, 0.6), caseMat(caseKey), 200);
+      const cell = width / 5, bead = inst(new RoundedBoxGeometry(cell * 0.95, 3.5, 2.1, 2, 1.0), polished, 600);
+      const edge = inst(new RoundedBoxGeometry(cell * 0.46, 3.5, 2.0, 2, 0.6), polished, 200);
       paths.forEach((path, k) => {
         let row = 0;
         for (let s = -1.6; s < total; s += 1.95, row++) {
@@ -273,8 +273,8 @@ function buildStraps(group, key, caseKey, { width = 20, y0 = 21.6, z0 = -1.6, th
     } else {
       // tiga baris mata rantai rapat; baris tengah dipoles dan bergeser setengah langkah
       const pitch = 5.1;
-      const center = inst(new RoundedBoxGeometry(width * 0.3, pitch - 0.16, 2.9, 4, 0.75), caseMat(caseKey), 60);
-      const side = inst(new RoundedBoxGeometry(width * 0.345, pitch - 0.16, 2.6, 4, 0.6), caseBrushed(caseKey), 120);
+      const center = inst(new RoundedBoxGeometry(width * 0.3, pitch - 0.16, 2.9, 4, 0.75), polished, 60);
+      const side = inst(new RoundedBoxGeometry(width * 0.345, pitch - 0.16, 2.6, 4, 0.6), brushed, 120);
       paths.forEach((path, k) => {
         for (let s = -1.2; s < total; s += pitch) {
           const f = q => 1 - 0.16 * Math.max(0, q / total);
@@ -293,7 +293,7 @@ function buildStraps(group, key, caseKey, { width = 20, y0 = 21.6, z0 = -1.6, th
     for (const path of paths) group.add(new THREE.Mesh(stripGeometry(path, width, width * 0.86, t), mat));
   }
   // pen pegas
-  for (const sy of [1, -1]) add(group, new THREE.CylinderGeometry(0.5, 0.5, width + 3, 12).rotateZ(Math.PI / 2), caseMat(caseKey), 0, sy * (y0 + 0.6), z0 + 0.2);
+  if (pins) for (const sy of [1, -1]) add(group, new THREE.CylinderGeometry(0.5, 0.5, width + 3, 12).rotateZ(Math.PI / 2), polished, 0, sy * (y0 + 0.6), z0 + 0.2);
 }
 
 /* ---------------- lug ---------------- */
@@ -588,7 +588,7 @@ export function buildAnalog(cfg) {
 
   /* ---- tali ---- */
   const strapG = new THREE.Group(); watch.add(strapG);
-  buildStraps(strapG, c.strap, c.case, fine ? { width: 14.6 } : undefined);
+  buildStraps(strapG, c.strap, cm, cb, fine ? { width: 14.6 } : undefined);
 
   /* ---- bagian untuk dibedah ---- */
   const parts = [
@@ -636,7 +636,7 @@ export function buildAnalog(cfg) {
   return { root, watch, parts, setExplode, update, config: c, kind: 'analog', dispose: () => disposeTree(root) };
 }
 
-export { M, metal, paint, glassMat, lathe, cylZ, add, extrude, roundRect, strapPath, mirrorPath, stripGeometry, caseMat, caseBrushed };
+export { M, metal, paint, glassMat, lathe, cylZ, add, extrude, roundRect, strapPath, mirrorPath, stripGeometry, buildStraps };
 
 export function disposeTree(obj) {
   obj.traverse(o => { if (o.geometry) o.geometry.dispose(); });

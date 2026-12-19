@@ -1,4 +1,4 @@
-// Halaman detail satu jam: pembuka, cara kerja (jam terurai), komponen, spesifikasi.
+// Halaman detail satu jam: pembuka, cara kerja (jam terurai), isi jam (komponen dan spesifikasi).
 import { $, $$, clamp, gsap, reduced, progress, nextFrame, waitFonts, addView, setAnchor, Spin, start, setupReveals, onFrame, afterFrame, project, renderer, rig } from './stage.js';
 import { loadBackdrop, ROOM, U } from './ruang.js';
 import { buildFor } from './smart.js';
@@ -17,22 +17,21 @@ const idx = WATCHES.indexOf(w);
 document.title = `${w.name} · ${w.kind} · Kala Atelier`;
 $$('.nav-links a').forEach(a => { if (a.getAttribute('href') === `jam.html?m=${w.slug}`) a.setAttribute('aria-current', 'page'); });
 document.body.dataset.room = w.slug;
-if (w.dark) { document.body.classList.add('is-night'); $$('.j-hero, .j-intro, .j-specs, .j-next').forEach(s => s.classList.add('dark')); }
+if (w.dark) { document.body.classList.add('is-night'); $$('.j-hero, .j-intro, .j-next').forEach(s => s.classList.add('dark')); }
 $('#jIndex').innerHTML = `<b>${w.no}</b> / 0${WATCHES.length}`;
 $('#jType').textContent = w.type;
 $('#jName').textContent = w.name;
 $('#jTag').textContent = w.tagline;
 $('#jPrice').textContent = rupiah(w.price);
 const rakitBtn = $('#jRakit');
-if (!PRESETS[w.model]) { rakitBtn.textContent = 'Build an analog'; rakitBtn.href = 'rakit.html'; }
-else rakitBtn.href = `rakit.html?dari=${w.slug}`;
+rakitBtn.href = `rakit.html?dari=${w.slug}`;
 $('#jIntro').textContent = w.intro;
 $('#jFacts').innerHTML = w.facts.map(([k, v]) => `<div data-reveal><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 $('#jKerjaTitle').innerHTML = `How <em>${w.name}</em> works.`;
 const card = (s, i) => `<li class="how"><span class="how-no" aria-hidden="true">${i + 1}</span><div><h3>${s.title}</h3><p>${s.text}</p></div></li>`;
 $('#howA').innerHTML = w.how.slice(0, 3).map(card).join('');
 $('#howB').innerHTML = w.how.slice(3).map((s, i) => card(s, i + 3)).join('');
-$('#jSpecs').innerHTML = w.specs.map(([k, v]) => `<div data-reveal><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+$('#jSpecs').innerHTML = w.specs.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 $('#jCare').textContent = w.care;
 const next = WATCHES[(idx + 1) % WATCHES.length];
 $('#jNext').href = `jam.html?m=${next.slug}`;
@@ -43,6 +42,25 @@ $('#jOthers').innerHTML = WATCHES.map(o => o === w
   : `<a class="other" href="jam.html?m=${o.slug}">${o.no} ${o.name}</a>`).join('');
 const label = `The ${w.name} watch in 3D. Drag, or use the arrow keys, to turn it.`;
 ['#heroAnchor', '#kerjaAnchor'].forEach(s => $(s).setAttribute('aria-label', label));
+
+/* ---------- tab isi jam (hanya terlihat di layar sempit) ---------- */
+const tabs = $$('.inside-tabs button');
+function pickTab(tab) {
+  tabs.forEach(t => {
+    const on = t === tab;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    $('#' + t.getAttribute('aria-controls')).classList.toggle('is-on', on);
+  });
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => pickTab(t));
+  t.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const next = tabs[1 - i];
+    pickTab(next); next.focus();
+  });
+});
 
 /* ---------- model ---------- */
 // ruang yang sama dengan di galeri; kalau gagal dimuat, halaman tetap jalan dengan warna polosnya
@@ -60,11 +78,10 @@ const v = addView(built, { anchor: $('#heroAnchor'), spin, float: 0.008 });
 v.enter = 0;
 
 $('#jParts').innerHTML = built.parts.map((p, i) => `
-  <li class="part" data-reveal>
+  <li class="part">
     <span class="part-no">${String(i + 1).padStart(2, '0')}</span>
     <h3>${p.label}</h3>
-    <p class="part-sub">${p.sub}</p>
-    <p>${PART_INFO[p.label] || ''}</p>
+    <p>${PART_INFO[p.label] || p.sub}</p>
   </li>`).join('');
 
 /* ---------- latar ruang ---------- */
@@ -83,7 +100,7 @@ function updateRoom(dt) {
   camAt = camAt === null || reduced ? goal : camAt + (goal - camAt) * (1 - Math.exp(-dt * 6));
   room.camera.position.set(0, 4, -((idx + 1) * ROOM + camAt) * U);
   // lampu ruang diredupkan selama cara kerja dan komponen
-  const a = $('.j-kerja').getBoundingClientRect().top, b = $('.j-parts').getBoundingClientRect().bottom;
+  const a = $('.j-kerja').getBoundingClientRect().top, b = $('.j-inside').getBoundingClientRect().bottom;
   const want = a < H * 0.8 && b > H * 0.35 ? (w.dark ? 0.2 : 0.13) : 1;
   glow += (want - glow) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
   // bulan hanya menyala saat jamnya yang jadi pusat, supaya tidak menabrak teks

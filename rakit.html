@@ -67,35 +67,36 @@
 
   <canvas id="stage" aria-hidden="true"></canvas>
 
-  <main class="rakit">
-    <div class="rakit-head">
-      <p class="eyebrow" data-intro>Atelier</p>
-      <h1 data-split data-split-now>Build <em>yours.</em></h1>
-      <p data-intro>Start from a piece in the collection, then change anything. The watch updates instantly. Drag to turn it and see every side.</p>
-      <div class="starts" id="starts" data-intro aria-label="Start from the collection"></div>
-    </div>
-    <div class="rakit-grid">
+  <main class="rakit dark">
+    <div class="rakit-view">
+      <header class="rakit-head">
+        <h1 data-split data-split-now>Build <em>yours.</em></h1>
+        <div class="kinds" id="kinds" role="group" aria-label="Type of watch" data-intro>
+          <button type="button" data-kind="analog">Analog</button>
+          <button type="button" data-kind="pintar">Smartwatch</button>
+        </div>
+      </header>
       <div class="rakit-stage">
         <div class="rakit-anchor" id="rakitAnchor" tabindex="0" role="img" aria-label="Your watch in 3D. Drag, or use the arrow keys, to turn it."></div>
-        <div class="stage-tools">
-          <button class="btn line small" id="flipBtn" type="button">View back</button>
-          <button class="btn line small" id="resetView" type="button" aria-label="Reset the watch rotation">Straighten</button>
-        </div>
-        <p class="drag-chip in-stage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>Drag to turn</p>
       </div>
-      <aside class="panel" id="panel" aria-label="Build options">
-        <div id="options"></div>
-        <div class="summary">
-          <div class="summary-row"><span>Your design</span><b id="sumName">Kala Custom</b></div>
-          <ul id="sumList"></ul>
-          <div class="total"><span>Total</span><b id="sumPrice" aria-live="polite">Rp 0</b></div>
-          <div class="summary-actions">
-            <button class="btn line" id="shareBtn" type="button">Copy design link</button>
-            <button class="btn solid" id="orderBtn" type="button">Order</button>
-          </div>
-        </div>
-      </aside>
+      <div class="stage-tools" data-intro>
+        <button class="btn line small" id="flipBtn" type="button">View back</button>
+        <button class="btn line small" id="resetView" type="button" aria-label="Reset the watch rotation">Straighten</button>
+        <p class="drag-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>Drag to turn</p>
+      </div>
     </div>
+    <aside class="panel" id="panel" aria-label="Build options">
+      <div class="starts"><span>Start from</span><div id="starts" role="group" aria-label="Start from the collection"></div></div>
+      <div class="opt-tabs" id="tabs" role="tablist" aria-label="Parts"></div>
+      <div class="opt-body" id="options" role="tabpanel" data-lenis-prevent></div>
+      <div class="summary">
+        <div class="total"><span id="sumName">Kala Custom</span><b id="sumPrice" aria-live="polite">Rp 0</b></div>
+        <div class="summary-actions">
+          <button class="btn line" id="shareBtn" type="button">Copy link</button>
+          <button class="btn solid" id="orderBtn" type="button">Order</button>
+        </div>
+      </div>
+    </aside>
   </main>
 
   <footer class="footer">

@@ -1,11 +1,14 @@
 # Membangun lima ruang galeri di Blender lalu memanggang cahayanya ke tekstur.
 #   blender -b --factory-startup -P tools/ruang.py -- preview <folder>
 #   blender -b --factory-startup -P tools/ruang.py -- bake <folder> [ukuran] [sampel]
+# Tambahkan kata 'rakit' di akhir untuk dua ruang halaman Build yours (hasilnya rakit.glb, ruang5, ruang6).
 # Kamera berjalan ke arah +Y (di three.js: -Z). 1 satuan = 100 satuan web.
 import bpy, bmesh, math, sys, os, random
 import numpy as np
 
 argv = sys.argv[sys.argv.index('--') + 1:]
+RAKIT = argv[-1] == 'rakit'
+if RAKIT: argv.pop()
 MODE, OUT = argv[0], os.path.abspath(argv[1])
 SIZE = int(argv[2]) if len(argv) > 2 else 2048
 SPP = int(argv[3]) if len(argv) > 3 else 512
@@ -36,9 +39,9 @@ def lin(h):
     return tuple((v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in c) + (1,)
 
 mats = {}
-DARK = {'#2b2e34', '#383c43', '#33363c', '#202328', '#30343b'}
-EXPO = [1.5, 1.4, 1.45, 1.45, 1.5]
-SAT = [.66, .9, .74, .82, 1]  # pantulan berulang membuat warna terlalu jenuh
+DARK = {'#2b2e34', '#383c43', '#33363c', '#202328', '#30343b', '#3d4f5a', '#4a5f6b', '#33434d', '#5a7280', '#5b4434', '#6b513e', '#4a372b', '#7a5d46', '#3b2c23'}
+EXPO = [1.5, 1.4, 1.45, 1.45, 1.5, 1.8, 1.5]
+SAT = [.66, .9, .74, .82, 1, .74, .9]  # pantulan berulang membuat warna terlalu jenuh
 def mat(h, emit=0):
     if not emit and h not in DARK:  # pantulan antardinding memekatkan warna, jadi dasarnya dibuat lebih pucat
         h = '#' + ''.join(f'{round(v + (250 - v) * .26):02x}' for v in (int(h[i:i + 2], 16) for i in (1, 3, 5)))
@@ -230,6 +233,72 @@ for q in (1.5, 2.2, 3.0):
 r.area(0, 11.3, .25, 2.2, 2.2, 130, '#ffe9c4', rot=(math.radians(-90), 0, 0)); r.area(0, 5, 2.8, 5, 7, 60, '#b9c7e6'); r.area(0, -1, 1, 7, 4, 40, '#ffe6c6', rot=(math.radians(80), 0, 0))
 r.world = ('#9fb0d0', .12)
 
+def gear(cx, cz, r, teeth, depth):
+    pts = []
+    for k in range(teeth):
+        for q, rr in ((-.30, r), (-.17, r + depth), (.17, r + depth), (.30, r)):
+            a = (k + q) / teeth * 2 * math.pi; pts.append((cx + rr * math.cos(a), cz + rr * math.sin(a)))
+    return pts
+def spokes(cx, cz, r0, r1, n, gap=.16):
+    out = []
+    for k in range(n):
+        a, b = 2 * math.pi * k / n + gap, 2 * math.pi * (k + 1) / n - gap; g0 = gap * .9 * r1 / r0
+        out.append([(cx + r1 * math.cos(t), cz + r1 * math.sin(t)) for t in np.linspace(a, b, 14)] +
+                   [(cx + r0 * math.cos(t), cz + r0 * math.sin(t)) for t in np.linspace(b - g0 + gap, a + g0 - gap, 8)])
+    return out
+
+# 5 · Rakit analog: bengkel jam warna kenari, ceruk lengkung bercahaya dan roda gigi besar
+r = Room(5); rooms.append(r)
+w1, w2, w3, w4, brass = mat('#5b4434'), mat('#6b513e'), mat('#4a372b'), mat('#7a5d46'), mat('#b8955a')
+niche = arch(0, 3.1, FLOOR - .02, 1.95)
+r.shell(w1, w3, w3, niche, w2)
+r.quad([(-2.4, L + .55, FLOOR - .1), (2.4, L + .55, FLOOR - .1), (2.4, L + .55, CEIL), (-2.4, L + .55, CEIL)], mat('#d8bd94'))
+r.quad([(-2.4, L - T, FLOOR), (2.4, L - T, FLOOR), (2.4, L + .55, FLOOR), (-2.4, L + .55, FLOOR)], w4)
+r.slab(arch(0, 3.42, FLOOR, 2.11), [arch(0, 3.1, FLOOR - .02, 1.95)], L - T - .07, .07, brass)
+for cx, cz, R, n, sp in ((-2.75, .95, .78, 40, 5), (-3.5, -.28, .52, 26, 4), (2.72, 1.3, .6, 32, 5), (3.35, .28, .62, 30, 5), (2.5, -.62, .36, 20, 4)):
+    r.slab(gear(cx, cz, R, n, R * .1), spokes(cx, cz, R * .24, R * .78, sp), L - T - .2, .1, brass)
+    r.slab(circle(cx, cz, R * .12, 24), [], L - T - .28, .1, w3)
+for sx in (-1, 1):
+    for k, z in enumerate((-.35, .75)):
+        r.box(sx * 3.75, 7.6, z, .9, 4.2, .07, w4, bevel=.02)
+        r.box(sx * 4.12, 7.6, z - .1, .03, 4.0, .03, mat('#ffcf8e', 7), bevel=0)
+        for j, y in enumerate((6.1, 7.2, 8.4, 9.3)):
+            if (j + k) % 3 == 0: r.cyl(sx * 3.7, y, z + .04, z + .34, .2, brass)
+            elif (j + k) % 3 == 1: r.box(sx * 3.7, y, z + .2, .42, .42, .32, mat('#d8bd94'), bevel=.03)
+            else: r.ball(sx * 3.7, y, z + .24, .2, mat('#c98f66'))
+    r.box(sx * 3.8, 7.6, FLOOR + .42, .8, 4.2, .84, w2, bevel=.03)
+    # lampu gantung
+    r.cyl(sx * 1.95, 8.6, 1.75, CEIL, .012, brass, 8); r.ball(sx * 1.95, 8.6, 1.62, .15, mat('#ffdca6', 4))
+for R0, z0, z1, m in ((1.75, 0, .14, w4), (1.35, .14, .3, mat('#d8bd94')), (1.0, .3, .42, brass)): r.cyl(0, 8.2, FLOOR + z0, FLOOR + z1, R0, m, 96)
+r.area(0, 11.75, 2.4, 2.4, .5, 60, '#ffd9a0', rot=(math.radians(20), 0, 0)); r.area(0, 11.75, FLOOR + .1, 2.6, .3, 40, '#ffc98a', rot=(math.radians(180), 0, 0))
+r.area(0, 5.5, 2.8, 5, 7, 120, '#ffe3bd'); r.area(0, -1, 1, 7, 4, 60, '#ffe6c6', rot=(math.radians(80), 0, 0))
+r.world = ('#ffe0ba', .14)
+
+# 6 · Rakit pintar: studio gelap kebiruan, bingkai membulat bertingkat dengan garis cahaya
+r = Room(6); rooms.append(r)
+b1, b2, b3, b4 = mat('#3d4f5a'), mat('#4a5f6b'), mat('#33434d'), mat('#5a7280')
+gate = rrect(0, .1, 3.0, 3.3, .8)
+r.shell(b1, b3, b3, gate, b2)
+r.quad([(-2.4, L + .5, FLOOR - .1), (2.4, L + .5, FLOOR - .1), (2.4, L + .5, CEIL), (-2.4, L + .5, CEIL)], b4)
+for k, (w, h, y) in enumerate(((3.9, 4.0, 11.2), (5.0, 4.35, 9.9))):
+    r.slab([(-HW, FLOOR - .05), (HW, FLOOR - .05), (HW, CEIL), (-HW, CEIL)], [rrect(0, .1 + k * .06, w, h - .55, .95 + k * .2)], y, .22, b2 if k else b1)
+for w, h, rd, y, q, c, e in ((3.0, 3.3, .8, L - T - .04, .05, '#ffcf8e', 6), (3.96, 3.51, .98, 11.16, .03, '#ffe3bd', 1.6), (5.06, 3.86, 1.18, 9.86, .03, '#cfe4ee', 1.0)):
+    cz = .1 + (.06 if w > 5 else 0)
+    r.slab(rrect(0, cz, w + q * 2, h + q * 2, rd + q), [rrect(0, cz, w, h, rd)], y, .03, mat(c, e))
+for sx in (-1, 1):
+    for i in range(4):
+        for j in range(3): r.box(sx * 4.16, 4.4 + i * 1.35, -.95 + j * 1.25, .12 + .1 * ((i * 2 + j) % 3), 1.12, 1.02, b2 if (i + j) % 2 else b4, bevel=.09)
+    r.box(sx * 3.55, 6, FLOOR + .012, .035, 10, .02, mat('#ffcf8e', 4), bevel=0)
+for R0, z0, z1, m in ((1.7, 0, .12, b4), (1.3, .12, .28, b2)): r.cyl(0, 8.1, FLOOR + z0, FLOOR + z1, R0, m, 96)
+r.ring(0, 8.1, FLOOR + .125, 1.5, .016, mat('#ffcf8e', 5)); r.static[-1].rotation_euler = (0, 0, 0)
+r.area(0, 11.85, .1, 2.2, 2.6, 45, '#ffdcae', rot=(math.radians(90), 0, 0)); r.area(0, 5.5, 2.8, 5, 7, 260, '#dcebf2'); r.area(0, -1, 1, 7, 4, 60, '#ffe6c6', rot=(math.radians(80), 0, 0))
+r.world = ('#a9c4d4', .18)
+
+for q in rooms:
+    if (q.i >= 5) != RAKIT:
+        for o in q.static + q.moving + q.lights: bpy.data.objects.remove(o)
+rooms = [q for q in rooms if (q.i >= 5) == RAKIT]
+
 def cull(ob, room):
     """Buang sisi yang tidak pernah menghadap kamera sepanjang jalurnya: hemat tekstur dan poligon."""
     eyes = [(x, room.y0 + y, z) for y in np.arange(-12, 12, .5) for x in (-.25, .25) for z in (-.15, .35)]
@@ -302,5 +371,5 @@ else:
     bpy.ops.object.select_all(action='DESELECT')
     for q in rooms:
         for o in q.static + q.moving: o.hide_render = False; o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'ruang.glb'), export_format='GLB', use_selection=True, export_materials='NONE', export_normals=False, export_apply=True, export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'rakit.glb' if RAKIT else 'ruang.glb'), export_format='GLB', use_selection=True, export_materials='NONE', export_normals=False, export_apply=True, export_yup=True)
     print('BAKE SELESAI')

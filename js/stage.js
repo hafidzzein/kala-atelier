@@ -169,6 +169,7 @@ export function setupReveals(root = document) {
     });
   });
   const items = $$('[data-reveal]', root);
+  if (!items.length) return;
   gsap.set(items, { autoAlpha: 0, y: 18 });
   ScrollTrigger.batch(items, {
     start: 'top 90%',
@@ -479,7 +480,7 @@ export async function start({ onReveal } = {}) {
     }
   }
   if (lenis) lenis.start();
-  if (location.hash && $(location.hash)) setTimeout(() => scrollToHash(location.hash), 200);
+  if (document.getElementById(location.hash.slice(1))) setTimeout(() => scrollToHash(location.hash), 200);
   // animasi pembuka dimulai sedikit setelah tirai bergerak agar tidak berebut frame
   setTimeout(() => onReveal?.(), reduced ? 0 : 160);
 }

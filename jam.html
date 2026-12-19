@@ -115,25 +115,24 @@
       </div>
     </section>
 
-    <!-- KOMPONEN -->
-    <section class="j-parts dark">
-      <header class="sec-head">
-        <p class="eyebrow" data-reveal>Components</p>
-        <h2 data-split>What is inside, <em>piece by piece.</em></h2>
+    <!-- ISI JAM: komponen dan spesifikasi dalam satu layar (di layar sempit memakai tab) -->
+    <section class="j-inside dark" id="spesifikasi" aria-labelledby="jInsideTitle">
+      <header class="inside-head">
+        <p class="eyebrow" data-reveal>Components &amp; specifications</p>
+        <h2 id="jInsideTitle" data-reveal>Inside <em>the watch.</em></h2>
       </header>
-      <ol class="parts" id="jParts"></ol>
-    </section>
-
-    <!-- SPESIFIKASI -->
-    <section class="j-specs" id="spesifikasi">
-      <header class="sec-head">
-        <p class="eyebrow" data-reveal>Specifications</p>
-        <h2 data-split>The numbers.</h2>
-      </header>
-      <dl class="specs" id="jSpecs"></dl>
-      <div class="care" data-reveal>
-        <h3>Care</h3>
-        <p id="jCare"></p>
+      <div class="inside-tabs" role="tablist" aria-label="Inside the watch">
+        <button type="button" role="tab" id="tabParts" aria-controls="panelParts" aria-selected="true">Components</button>
+        <button type="button" role="tab" id="tabSpecs" aria-controls="panelSpecs" aria-selected="false" tabindex="-1">Specs</button>
+      </div>
+      <div class="inside-grid">
+        <div class="inside-panel is-on" id="panelParts" role="tabpanel" aria-labelledby="tabParts">
+          <ol class="parts" id="jParts"></ol>
+        </div>
+        <div class="inside-panel" id="panelSpecs" role="tabpanel" aria-labelledby="tabSpecs">
+          <dl class="specs" id="jSpecs"></dl>
+          <p class="care"><b>Care</b> <span id="jCare"></span></p>
+        </div>
       </div>
     </section>
 

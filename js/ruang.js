@@ -89,3 +89,48 @@ export async function loadBackdrop(i, renderer) {
   fit(); addEventListener('resize', fit);
   return { scene, camera, light: (k, moon = k) => base.forEach(([m, c, isMoon]) => m.color.copy(c).multiplyScalar(isMoon ? moon : k)) };
 }
+
+/**
+ * Dua ruang halaman Build yours: bengkel kenari untuk jam analog, studio gelap untuk jam pintar.
+ * show(jenis) meredupkan lampu, menukar ruang, lalu menyalakannya lagi.
+ */
+export async function loadWorkshop(renderer, first) {
+  const KINDS = ['analog', 'pintar'];
+  const scene = new THREE.Scene(), holder = new THREE.Group();
+  holder.scale.setScalar(U); scene.add(holder);
+  const gltf = await new GLTFLoader().loadAsync('assets/ruang/rakit.glb');
+  gltf.scene.updateMatrixWorld(true);
+  const list = {};
+  KINDS.forEach((kind, k) => {
+    const mesh = gltf.scene.getObjectByName(`r${5 + k}_static`);
+    mesh.position.z += (5 + k) * ROOM;     // keduanya berdiri di tempat yang sama
+    mesh.material = new THREE.MeshBasicMaterial({ toneMapped: false });
+    mesh.visible = false;
+    holder.add(mesh);
+    let ready = null;
+    list[kind] = { mesh, load: () => ready ??= loadTexture(`assets/ruang/ruang${5 + k}.webp`).then(t => {
+      t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      renderer.initTexture(t); mesh.material.map = t; mesh.material.needsUpdate = true;
+    }) };
+  });
+  await list[first].load();
+  list[first].mesh.visible = true;
+  const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 8, 3000);
+  let now = first, want = first, glow = 1;
+  return {
+    scene, camera,
+    preload: () => KINDS.forEach(k => list[k].load().catch(() => {})),
+    async show(kind) { want = kind; try { await list[kind].load(); } catch { /* ruang lama tetap dipakai */ want = now; } },
+    /** Geser pusat ruang ke titik (x, y) di layar, lalu majukan lampu. */
+    step(dt, x, y, instant) {
+      const W = innerWidth, H = innerHeight;
+      camera.fov = W < H ? 52 : 40; camera.aspect = W / H;
+      camera.setViewOffset(W, H, W / 2 - x, H / 2 - y, W, H);
+      const ready = want === now || list[want].mesh.material.map;
+      const goal = want === now || !ready ? 1 : 0;
+      glow = instant ? goal : glow + (goal - glow) * (1 - Math.exp(-dt * (goal ? 5 : 11)));
+      if (want !== now && ready && glow < 0.04) { list[now].mesh.visible = false; list[want].mesh.visible = true; now = want; }
+      list[now].mesh.material.color.setScalar(glow);
+    },
+  };
+}

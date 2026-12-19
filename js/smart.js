@@ -3,14 +3,39 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from './textures.js';
-import { M, metal, paint, glassMat, lathe, cylZ, add, extrude, roundRect, strapPath, mirrorPath, stripGeometry, buildAnalog, disposeTree } from './watch.js';
+import { M, metal, paint, glassMat, lathe, cylZ, add, extrude, roundRect, strapPath, mirrorPath, stripGeometry, buildStraps, buildAnalog, disposeTree } from './watch.js';
+
+export const SMART_SHAPES = { bulat: 'Round', persegi: 'Square' };
+export const SMART_CASES = {
+  alami:     { name: 'Natural titanium',  color: 0xd9d5cd, rough: 0.2 },
+  perak:     { name: 'Polished titanium', color: 0xc9ccd1, rough: 0.16 },
+  grafit:    { name: 'Graphite',          color: 0x3a3c40, rough: 0.24 },
+  champagne: { name: 'Champagne gold',    color: 0xe8c890, rough: 0.16 },
+  mawar:     { name: 'Rose gold',         color: 0xf3d2c0, rough: 0.15 },
+};
+export const SMART_STRAPS = { sport: 'Sport', kulit: 'Leather', anyaman: 'Steel mesh', rantai: 'Steel links' };
+export const SPORT_COLORS = {
+  pasir:  { name: 'Sand',       color: 0xe9dfcd, hole: 0x8d8069 },
+  arang:  { name: 'Dark gray',  color: 0x35383e, hole: 0x121316 },
+  laut:   { name: 'Navy',       color: 0x26406b, hole: 0x0e1a30 },
+  lumut:  { name: 'Moss',       color: 0x5d6b4c, hole: 0x2a3122 },
+  bata:   { name: 'Terracotta', color: 0xb9623f, hole: 0x5c2c1a },
+  mawar:  { name: 'Blush',      color: 0xe3b9ae, hole: 0x8f665c },
+};
+export const LEATHER_COLORS = ['kulit-cokelat', 'kulit-hitam', 'kulit-hijau'];
+export const SMART_SIZES = { bulat: { kecil: 40, besar: 44 }, persegi: { kecil: 42, besar: 46 } };
+// dua jam pintar di koleksi
+export const SMART_PRESETS = {
+  bulat:   { shape: 'bulat',   size: 'besar', case: 'alami', face: 'fajar',  accent: 'amber', strap: 'sport', sport: 'pasir', leather: 'kulit-cokelat' },
+  persegi: { shape: 'persegi', size: 'besar', case: 'perak', face: 'tumpuk', accent: 'emas',  strap: 'sport', sport: 'arang', leather: 'kulit-hitam' },
+};
 
 /** Model untuk satu entri koleksi: analog bila ada presetnya, selain itu jam pintar. */
-export const buildFor = (w, preset) => (preset ? buildAnalog(preset) : buildSmart(w.model));
+export const buildFor = (w, preset) => (preset ? buildAnalog(preset) : buildSmart(SMART_PRESETS[w.model]));
 
 const SPEC = {
-  bulat:   { metal: 0xd9d5cd, rough: 0.2, strap: 0xe9dfcd, strapW: 21, y0: 20.2, face: T.createRoundFace, sensor: 10.5 },
-  persegi: { metal: 0xc9ccd1, rough: 0.16, strap: 0x35383e, strapW: 25, y0: 22.6, face: T.createSquareFace, sensor: 11.5 },
+  bulat:   { strapW: 21, y0: 20.2, sensor: 10.5 },
+  persegi: { strapW: 25, y0: 22.6, sensor: 11.5 },
 };
 
 // pelat membulat dengan tepi halus (normal diratakan agar sisi lengkung tidak bersegi)
@@ -26,8 +51,9 @@ function faceGeo(shape, w, h) {
 }
 const disc = r => { const s = new THREE.Shape(); s.absarc(0, 0, r, 0, Math.PI * 2, false); return s; };
 
-export function buildSmart(kind) {
-  const c = SPEC[kind], round = kind === 'bulat';
+export function buildSmart(cfg) {
+  const c = { ...SPEC[cfg.shape], metal: SMART_CASES[cfg.case].color, rough: SMART_CASES[cfg.case].rough };
+  const round = cfg.shape === 'bulat', size = SMART_SIZES[cfg.shape][cfg.size];
   const root = new THREE.Group(), watch = new THREE.Group(); root.add(watch);
   const group = () => { const g = new THREE.Group(); watch.add(g); return g; };
   const body = metal(c.metal, c.rough), soft = metal(c.metal, c.rough + 0.22), bright = metal(c.metal, 0.05);
@@ -61,7 +87,7 @@ export function buildSmart(kind) {
 
   /* ---- layar dan kaca ---- */
   const screenG = group();
-  const face = c.face();
+  const face = T.createFace(round, cfg.face, cfg.accent);
   add(screenG, slab(outline(2.1), 1.1, 0.35), black, 0, 0, 2.6);
   const sw = round ? 35.4 : 32.6, sh = round ? 35.4 : 39.6;
   add(screenG, faceGeo(round ? disc(sw / 2) : roundRect(sw, sh, 9.6), sw, sh), new THREE.MeshBasicMaterial({ map: face.texture, toneMapped: false }), 0, 0, 4.1);
@@ -94,19 +120,22 @@ export function buildSmart(kind) {
   for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.5; glow(i ? 0x35e07a : 0xff4a3d, Math.cos(a) * 4.6, Math.sin(a) * 4.6); }
   for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 1.55; add(backG, cylZ(1.6, 0.3, 32), paint(0x23262b, 0.25), Math.cos(a) * 4.6, Math.sin(a) * 4.6, -6.35); }
 
-  /* ---- tali fluoro lembut ---- */
+  /* ---- tali ---- */
   const strapG = group();
-  const rubber = M('smart:strap:' + c.strap, () => new THREE.MeshPhysicalMaterial({ color: c.strap, roughness: 0.62, sheen: 0.5, sheenRoughness: 0.5, side: THREE.DoubleSide }));
-  const path = strapPath(c.y0, -1.9, 5, 20, 2.35, 64), low = mirrorPath(path);
-  for (const p of [path, low]) strapG.add(new THREE.Mesh(stripGeometry(p, c.strapW, c.strapW * 0.84, 3.3), rubber));
-  // lubang pengait di tali bawah
-  const holes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.95, 0.95, 0.12, 20), paint(round ? 0x8d8069 : 0x121316, 0.8), 7), hm = new THREE.Matrix4();
-  for (let i = 0; i < 7; i++) {
-    const o = low[26 + i * 5];
-    hm.makeBasis(new THREE.Vector3(1, 0, 0), o.n, new THREE.Vector3(1, 0, 0).cross(o.n)).setPosition(o.p.clone().addScaledVector(o.n, 1.64));
-    holes.setMatrixAt(i, hm);
-  }
-  strapG.add(holes);
+  if (cfg.strap === 'sport') {
+    const sc = SPORT_COLORS[cfg.sport];
+    const rubber = M('smart:strap:' + sc.color, () => new THREE.MeshPhysicalMaterial({ color: sc.color, roughness: 0.62, sheen: 0.5, sheenRoughness: 0.5, side: THREE.DoubleSide }));
+    const path = strapPath(c.y0, -1.9, 5, 20, 2.35, 64), low = mirrorPath(path);
+    for (const p of [path, low]) strapG.add(new THREE.Mesh(stripGeometry(p, c.strapW, c.strapW * 0.84, 3.3), rubber));
+    // lubang pengait di tali bawah
+    const holes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.95, 0.95, 0.12, 20), paint(sc.hole, 0.8), 7), hm = new THREE.Matrix4();
+    for (let i = 0; i < 7; i++) {
+      const o = low[26 + i * 5];
+      hm.makeBasis(new THREE.Vector3(1, 0, 0), o.n, new THREE.Vector3(1, 0, 0).cross(o.n)).setPosition(o.p.clone().addScaledVector(o.n, 1.64));
+      holes.setMatrixAt(i, hm);
+    }
+    strapG.add(holes);
+  } else buildStraps(strapG, cfg.strap === 'kulit' ? cfg.leather : cfg.strap, body, soft, { width: c.strapW, y0: c.y0 + (cfg.strap === 'rantai' ? 2.4 : 0), z0: -1.9, pins: false });
 
   const parts = [
     { obj: glassG, dz: 26, label: 'Sapphire crystal', sub: round ? 'Curved at the edge' : 'Flat, scratch-resistant' },
@@ -119,5 +148,5 @@ export function buildSmart(kind) {
   parts.forEach(p => { p.base = p.obj.position.z; });
   function setExplode(e) { parts.forEach(p => { p.obj.position.z = p.base + p.dz * e; }); strapG.visible = e < 0.02; glass.opacity = 0.03 + 0.17 * Math.min(1, e); }
   function update(now, d) { face.draw(d); }
-  return { root, watch, parts, setExplode, update, config: { size: round ? 44 : 46 }, kind: 'digital', dispose: () => { face.texture.dispose(); disposeTree(root); } };
+  return { root, watch, parts, setExplode, update, config: { ...cfg, size }, kind: 'digital', dispose: () => { face.texture.dispose(); disposeTree(root); } };
 }
