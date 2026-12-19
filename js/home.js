@@ -1,7 +1,7 @@
 // Halaman galeri: kamera berjalan maju menembus lima ruang. Tiap jam muncul kecil di
 // kejauhan, mendekat, lalu naik melewati kamera sementara pintu di belakangnya terbuka.
 import { $, $$, gsap, reduced, clamp, progress, nextFrame, waitFonts, addView, Spin, start, setupReveals, onFrame, go, lenis, uploadTextures, tickSound, buzz, renderer, scene, camera, rig, THREE } from './stage.js';
-import { buildAnalog, buildDigital } from './watch.js';
+import { buildFor } from './smart.js';
 import { WATCHES, PRESETS, rupiah } from './data.js';
 import { loadRooms, updateRooms, smooth, U, ROOM, WATCH_AT } from './ruang.js';
 
@@ -9,16 +9,16 @@ import { loadRooms, updateRooms, smooth, U, ROOM, WATCH_AT } from './ruang.js';
 $('#caps').innerHTML = WATCHES.map(w => `
   <article class="cap${w.dark ? ' is-dark' : ''}" aria-labelledby="sc-${w.slug}">
     <div class="scene-stage" data-href="jam.html?m=${w.slug}" tabindex="0" role="link"
-         aria-label="${w.name}, jam ${w.kind.toLowerCase()}. Seret untuk memutar, tekan Enter untuk membuka halamannya."></div>
+         aria-label="${w.name}, ${w.kind.toLowerCase()} watch. Drag to turn, press Enter to open its page."></div>
     <div class="cap-text">
       <h2 id="sc-${w.slug}" aria-label="${w.name}">${[...w.name].map((c, i) => `<i aria-hidden="true" style="--i:${i}">${c}</i>`).join('')}</h2>
       <p class="scene-no">${w.kind}</p>
-      <div class="cap-foot"><span class="scene-price">${rupiah(w.price)}</span><a class="cap-link" href="jam.html?m=${w.slug}">Lihat ${w.name}</a></div>
+      <div class="cap-foot"><span class="scene-price">${rupiah(w.price)}</span><a class="cap-link" href="jam.html?m=${w.slug}">View ${w.name}</a></div>
     </div>
   </article>`).join('');
 const caps = $$('.cap');
 
-const names = ['Galeri', ...WATCHES.map(w => w.name)];
+const names = ['Gallery', ...WATCHES.map(w => w.name)];
 const vnav = $('#voyageNav');
 vnav.innerHTML = `<div class="vn-line"><i id="vnBar"></i></div>` +
   names.map((n, i) => `<button type="button" data-go="${i}" aria-label="${n}"><span>${String(i).padStart(2, '0')}</span>${n}</button>`).join('');
@@ -65,11 +65,15 @@ const stopAt = i => (i === 0 ? 0 : (keys[i * 3 - 1][0] + 0.3) / acc);
 
 const voyageEl = $('.voyage');
 const span = () => voyageEl.offsetHeight - innerHeight;
+const LAST = WATCHES.length + 1; // perhentian setelah jam terakhir: daftar koleksi
+const stopY = i => (i === LAST ? $('#koleksi').offsetTop : voyageEl.offsetTop + span() * stopAt(i));
+let target = 0, startedAt = -1e9, endsAt = 0;
 function travelTo(i) {
-  i = clamp(i, 0, WATCHES.length);
-  const y = voyageEl.offsetTop + span() * stopAt(i);
-  if (lenis) lenis.scrollTo(y, { duration: 2.4, easing: t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2) });
-  else scrollTo(0, y);
+  target = clamp(i, 0, LAST);
+  startedAt = performance.now();
+  endsAt = startedAt + (lenis ? 2200 : 0);
+  if (lenis) lenis.scrollTo(stopY(target), { duration: 2.2, force: true, easing: t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2) });
+  else scrollTo(0, stopY(target));
 }
 vnBtns.forEach(b => b.addEventListener('click', () => travelTo(+b.dataset.go)));
 
@@ -85,7 +89,7 @@ const views = [];
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function buildWatch(i) {
   const w = WATCHES[i], el = $('.scene-stage', caps[i]);
-  const built = w.model === 'digital' ? buildDigital() : buildAnalog(PRESETS[w.model]);
+  const built = buildFor(w, PRESETS[w.model]);
   const spin = new Spin();
   spin.attach(el, { onTap: () => go(el.dataset.href) });
   el.addEventListener('keydown', e => { if (e.key === 'Enter') go(el.dataset.href); });
@@ -174,6 +178,7 @@ onFrame(dt => {
     lastActive = active;
     vnBtns.forEach((b, i) => b.setAttribute('aria-current', String(i === active)));
   }
+  settle();
   tuneQuality(dt, Math.abs(goal - pos) > 0.01);
 });
 
@@ -194,23 +199,81 @@ function tuneQuality(dt, moving) {
   else before = 0;
 }
 
-/* ---------- kiri dan kanan ---------- */
-const inVoyage = () => scrollY < voyageEl.offsetTop + span() + 10;
+/* ---------- satu gerakan = satu jam ---------- */
+// Gulir sepelan apa pun membawa kamera sampai jam berikutnya; tidak ada berhenti di gerbang.
+const inVoyage = () => scrollY < stopY(LAST) - 2;
+const blocked = () => nav.classList.contains('menu-open') || document.documentElement.classList.contains('is-loading');
+const nearest = () => {
+  let best = 0;
+  for (let i = 1; i <= LAST; i++) if (Math.abs(stopY(i) - scrollY) < Math.abs(stopY(best) - scrollY)) best = i;
+  return best;
+};
+function step(dir) {
+  const now = performance.now();
+  if (now - startedAt < 1300) return false;       // gulungan beruntun tidak melompati jam
+  travelTo((now < endsAt ? target : nearest()) + dir);
+  return true;
+}
+let lastWheel = 0, peak = 0, used = false;
+addEventListener('wheel', e => {
+  if (e.ctrlKey || blocked()) return;
+  const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  const moving = performance.now() < endsAt;
+  if (!inVoyage() && !moving && !(d < 0 && scrollY <= stopY(LAST) + 2)) return; // di koleksi: gulir biasa
+  e.preventDefault(); e.stopImmediatePropagation();
+  const now = performance.now(), size = Math.abs(d);
+  if (now - lastWheel > 140) { used = false; peak = 0; }
+  lastWheel = now;
+  peak = Math.max(peak, size);
+  if (size < 1) return;
+  // sisa inersia trackpad mengecil terus, jadi tidak dihitung; roda mouse yang terus diputar dihitung
+  if (used && (moving || size < peak * 0.9 || size < 30)) return;
+  if (step(Math.sign(d))) used = true;
+}, { passive: false, capture: true });
+
 addEventListener('keydown', e => {
-  if (!inVoyage() || e.target.closest?.('.scene-stage, input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === 'ArrowRight') travelTo(lastActive + 1);
-  else if (e.key === 'ArrowLeft') travelTo(lastActive - 1);
+  if (!inVoyage() || blocked() || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input, select, textarea')) return;
+  const onWatch = e.target.closest?.('.scene-stage'), onButton = e.target.closest?.('a, button');
+  let dir = 0;
+  if (e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey && !onButton)) dir = 1;
+  else if (e.key === 'PageUp' || (e.key === ' ' && e.shiftKey && !onButton)) dir = -1;
+  else if (!onWatch && (e.key === 'ArrowDown' || e.key === 'ArrowRight')) dir = 1;
+  else if (!onWatch && (e.key === 'ArrowUp' || e.key === 'ArrowLeft')) dir = -1;
+  if (!dir) return;
+  e.preventDefault();
+  step(dir);
 });
-let t0 = null;
+
+// layar sentuh: usap ke atas/bawah di mana saja, atau ke samping di luar jam (di jam = memutar)
+let touch = null;
 addEventListener('touchstart', e => {
-  t0 = e.touches.length === 1 && inVoyage() && !e.target.closest('.scene-stage, .nav') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  touch = e.touches.length === 1 && !blocked() ? { x: e.touches[0].clientX, y: e.touches[0].clientY, watch: !!e.target.closest('.scene-stage'), done: false, axis: '' } : null;
 }, { passive: true });
-addEventListener('touchend', e => {
-  if (!t0) return;
-  const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
-  t0 = null;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) travelTo(lastActive + (dx < 0 ? 1 : -1));
-}, { passive: true });
+addEventListener('touchmove', e => {
+  if (!touch || e.touches.length > 1) return;
+  const dx = e.touches[0].clientX - touch.x, dy = e.touches[0].clientY - touch.y;
+  const back = dy > 0 && scrollY <= stopY(LAST) + 2;
+  if (!touch.done && !inVoyage() && performance.now() >= endsAt && !back) return;
+  if (e.cancelable) e.preventDefault();
+  e.stopImmediatePropagation(); // kalau sampai ke Lenis, perjalanan kameranya dibatalkan
+  if (!touch.axis && Math.hypot(dx, dy) > 10) touch.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+  if (touch.done || !touch.axis || (touch.axis === 'x' && touch.watch)) return;
+  const d = touch.axis === 'x' ? dx : dy;
+  if (Math.abs(d) > 22) { touch.done = true; step(d < 0 ? 1 : -1); }
+}, { passive: false, capture: true });
+const endTouch = () => { touch = null; };
+addEventListener('touchend', endTouch); addEventListener('touchcancel', endTouch);
+
+// Kalau layar berhenti di antara dua jam karena sebab lain (scrollbar, ukuran jendela berubah),
+// kamera melanjutkan sendiri ke perhentian terdekat.
+let restY = 0, restAt = 0;
+function settle() {
+  const now = performance.now();
+  if (Math.abs(scrollY - restY) > 0.5) { restY = scrollY; restAt = now; return; }
+  if (now < endsAt + 60 || now - restAt < 220 || touch || blocked() || !inVoyage()) return;
+  const i = nearest();
+  if (Math.abs(stopY(i) - scrollY) > 2) travelTo(i);
+}
 
 /* ---------- mulai ---------- */
 let cueReady = reduced;
@@ -253,4 +316,4 @@ async function loadRest() {
   for (let i = 1; i < WATCHES.length; i++) { await idle(); await ensureWatch(i); }
 }
 // dipakai untuk pengujian
-window.kala.hero = { get pos() { return pos; }, views, travelTo, pathAt, renderer, scene, camera, get ratio() { return ratio; }, ready: () => Promise.all(WATCHES.map((_, i) => ensureWatch(i))) };
+window.kala.hero = { stopY, get target() { return target; }, get moving() { return performance.now() < endsAt; }, get pos() { return pos; }, views, travelTo, pathAt, renderer, scene, camera, get ratio() { return ratio; }, ready: () => Promise.all(WATCHES.map((_, i) => ensureWatch(i))) };

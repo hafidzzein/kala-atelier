@@ -5,12 +5,12 @@ import { DIALS, STRAPS } from './textures.js';
 import { WATCHES, PRESETS, bySlug, rupiah } from './data.js';
 
 const BASE_PRICE = 7200000;
-const sunburstExtra = k => (DIALS[k].finish === 'sunburst' ? 350000 : 0);
+const dialExtra = k => ({ sunburst: 350000, mutiara: 1200000 }[DIALS[k].finish] ?? 0);
 const OPTIONS = [
-  { key: 'movement', title: 'Mesin', items: [
-    { v: 'auto', name: 'Otomatis', note: 'Gerak tubuh', price: 0 },
-    { v: 'quartz', name: 'Kuarsa', note: 'Baterai', price: -3200000 },
-    { v: 'solar', name: 'Surya', note: 'Cahaya', price: -1600000 },
+  { key: 'movement', title: 'Movement', items: [
+    { v: 'auto', name: 'Automatic', note: 'Wrist motion', price: 0 },
+    { v: 'quartz', name: 'Quartz', note: 'Battery', price: -3200000 },
+    { v: 'solar', name: 'Solar', note: 'Light', price: -1600000 },
   ] },
   { key: 'case', title: 'Case', swatch: true, items: [
     { v: 'baja', name: CASES.baja.name, price: 0, c: 'linear-gradient(135deg,#f3f4f5,#a9adb1)' },
@@ -18,26 +18,30 @@ const OPTIONS = [
     { v: 'mawar', name: CASES.mawar.name, price: 4500000, c: 'linear-gradient(135deg,#f7d2c2,#c27e63)' },
     { v: 'hitam', name: CASES.hitam.name, price: 1200000, c: 'linear-gradient(135deg,#5a5b5f,#141517)' },
   ] },
-  { key: 'size', title: 'Ukuran', items: [
-    { v: 38, name: '38 mm', note: 'Ramping', price: 0 },
-    { v: 40, name: '40 mm', note: 'Klasik', price: 0 },
-    { v: 42, name: '42 mm', note: 'Tegas', price: 300000 },
+  { key: 'size', title: 'Size', items: [
+    { v: 30, name: '30 mm', note: 'Petite', price: 0 },
+    { v: 38, name: '38 mm', note: 'Slim', price: 0 },
+    { v: 40, name: '40 mm', note: 'Classic', price: 0 },
+    { v: 42, name: '42 mm', note: 'Bold', price: 300000 },
   ] },
-  { key: 'bezel', title: 'Bezel', items: Object.entries(BEZELS).map(([v, name]) => ({ v, name, price: { polos: 0, bertingkat: 600000, selam: 900000 }[v], note: { polos: 'Dipoles halus', bertingkat: 'Tiga tingkat', selam: 'Sisipan keramik' }[v] })) },
-  { key: 'dial', title: 'Dial', swatch: true, items: Object.entries(DIALS).map(([v, d]) => ({ v, name: d.name + (d.finish === 'sunburst' ? ' · sunburst' : ''), price: sunburstExtra(v), c: d.finish === 'sunburst' ? `radial-gradient(circle at 40% 35%, ${d.base}, ${d.edge})` : d.base })) },
-  { key: 'hands', title: 'Bentuk jarum', items: Object.entries(HAND_STYLES).map(([v, name]) => ({ v, name, price: 0 })) },
-  { key: 'handColor', title: 'Warna jarum', swatch: true, items: Object.entries(HAND_COLORS).map(([v, h]) => ({ v, name: h.name, price: v === 'biru' ? 250000 : 0, c: '#' + h.color.toString(16).padStart(6, '0') })) },
-  { key: 'strap', title: 'Tali', swatch: true, items: Object.entries(STRAPS).map(([v, s]) => ({
-    v, name: s.name, price: { rantai: 1100000, anyaman: 650000, karet: 0 }[v] ?? 0,
-    c: s.kind === 'leather' ? s.base : s.kind === 'rubber' ? '#1b1d20' : s.kind === 'mesh' ? 'repeating-linear-gradient(45deg,#c9ccd0 0 2px,#8f9398 2px 4px)' : 'repeating-linear-gradient(90deg,#e3e5e7 0 8px,#a3a7ab 8px 10px)',
+  { key: 'bezel', title: 'Bezel', items: Object.entries(BEZELS).map(([v, name]) => ({ v, name, price: { polos: 0, bertingkat: 600000, selam: 900000, permata: 6500000 }[v], note: { polos: 'Polished', bertingkat: 'Three steps', selam: 'Ceramic insert', permata: '44 gems' }[v] })) },
+  { key: 'dial', title: 'Dial', swatch: true, items: Object.entries(DIALS).map(([v, d]) => ({ v, name: d.name + (d.finish === 'sunburst' ? ' · sunburst' : ''), price: dialExtra(v), c: d.finish === 'sunburst' ? `radial-gradient(circle at 40% 35%, ${d.base}, ${d.edge})` : d.base })) },
+  { key: 'markers', title: 'Hour markers', items: [
+    { v: 'batang', name: 'Baton', price: 0 }, { v: 'bulat', name: 'Round', note: 'Luminous', price: 0 }, { v: 'permata', name: 'Gems', price: 0 },
+  ] },
+  { key: 'hands', title: 'Hand shape', items: Object.entries(HAND_STYLES).map(([v, name]) => ({ v, name, price: 0 })) },
+  { key: 'handColor', title: 'Hand color', swatch: true, items: Object.entries(HAND_COLORS).map(([v, h]) => ({ v, name: h.name, price: v === 'biru' ? 250000 : 0, c: '#' + h.color.toString(16).padStart(6, '0') })) },
+  { key: 'strap', title: 'Strap', swatch: true, items: Object.entries(STRAPS).map(([v, s]) => ({
+    v, name: s.name, price: { rantai: 1100000, butir: 1900000, anyaman: 650000, karet: 0 }[v] ?? 0,
+    c: s.kind === 'leather' ? s.base : s.kind === 'rubber' ? s.base : s.kind === 'mesh' ? 'repeating-linear-gradient(45deg,#c9ccd0 0 2px,#8f9398 2px 4px)' : 'repeating-linear-gradient(90deg,#e3e5e7 0 8px,#a3a7ab 8px 10px)',
   })) },
-  { key: 'date', title: 'Tanggal', items: [{ v: true, name: 'Dengan tanggal', price: 0 }, { v: false, name: 'Tanpa tanggal', price: 0 }] },
-  { key: 'back', title: 'Tutup belakang', items: [
-    { v: 'kaca', name: 'Kaca safir', note: 'Rotor terlihat', price: 800000 },
-    { v: 'tutup', name: 'Baja berukir', note: 'Tertutup', price: 0 },
+  { key: 'date', title: 'Date', items: [{ v: true, name: 'With date', price: 0 }, { v: false, name: 'No date', price: 0 }] },
+  { key: 'back', title: 'Case back', items: [
+    { v: 'kaca', name: 'Sapphire', note: 'Rotor visible', price: 800000 },
+    { v: 'tutup', name: 'Engraved steel', note: 'Solid', price: 0 },
   ] },
 ];
-const DEFAULT_CFG = { movement: 'auto', case: 'baja', size: 40, bezel: 'polos', dial: 'putih', hands: 'pedang', handColor: 'biru', strap: 'kulit-hitam', date: true, back: 'kaca' };
+const DEFAULT_CFG = { movement: 'auto', case: 'baja', size: 40, bezel: 'polos', dial: 'putih', hands: 'pedang', handColor: 'biru', strap: 'kulit-hitam', date: true, back: 'kaca', markers: 'batang', bezelColor: '#121416' };
 
 let cfg = { ...DEFAULT_CFG };
 const from = bySlug(new URLSearchParams(location.search).get('dari'));
@@ -62,7 +66,7 @@ function renderOptions() {
       const disabled = opt.key === 'back' && i.v === 'kaca' && cfg.movement !== 'auto';
       const val = JSON.stringify(i.v).replace(/"/g, '&quot;');
       if (opt.swatch) return `<button type="button" class="sw" style="--c:${i.c}" data-k="${opt.key}" data-v="${val}" aria-pressed="${pressed}" aria-label="${opt.title}: ${i.name}" title="${i.name}"></button>`;
-      return `<button type="button" class="chip" data-k="${opt.key}" data-v="${val}" aria-pressed="${pressed}" ${disabled ? 'disabled title="Hanya untuk mesin otomatis"' : ''}>${i.name}${i.note ? `<small>${i.note}</small>` : ''}</button>`;
+      return `<button type="button" class="chip" data-k="${opt.key}" data-v="${val}" aria-pressed="${pressed}" ${disabled ? 'disabled title="Automatic movement only"' : ''}>${i.name}${i.note ? `<small>${i.note}</small>` : ''}</button>`;
     }).join('');
     const priceNote = sel && sel.price ? ` · ${sel.price > 0 ? '+' : '−'}${rupiah(Math.abs(sel.price))}` : '';
     return `<fieldset class="opt"><legend class="opt-head"><span class="opt-title">${opt.title}</span><span class="opt-val">${sel ? sel.name : ''}${priceNote}</span></legend><div class="opt-items">${items}</div></fieldset>`;
@@ -121,12 +125,12 @@ const flipBtn = $('#flipBtn');
 flipBtn.addEventListener('click', () => {
   const back = v.pose.flip === 0;
   gsap.to(v.pose, { flip: back ? 1 : 0, duration: reduced ? 0 : 1.1, ease: 'power3.inOut' });
-  flipBtn.textContent = back ? 'Lihat depan' : 'Lihat belakang';
+  flipBtn.textContent = back ? 'View front' : 'View back';
 });
 $('#resetView').addEventListener('click', () => {
   spin.reset();
   gsap.to(v.pose, { flip: 0, duration: reduced ? 0 : 1, ease: 'power3.inOut' });
-  flipBtn.textContent = 'Lihat belakang';
+  flipBtn.textContent = 'View back';
 });
 
 const toastEl = $('#toast');
@@ -136,10 +140,10 @@ $('#shareBtn').addEventListener('click', async () => {
   const code = btoa(unescape(encodeURIComponent(JSON.stringify(cfg))));
   const url = `${location.origin}${location.pathname}#rancangan=${code}`;
   history.replaceState(null, '', '#rancangan=' + code);
-  try { await navigator.clipboard.writeText(url); toast('Tautan rancangan disalin.'); }
-  catch { toast('Tautan rancangan ada di bilah alamat.'); }
+  try { await navigator.clipboard.writeText(url); toast('Design link copied.'); }
+  catch { toast('The design link is in the address bar.'); }
 });
-$('#orderBtn').addEventListener('click', () => toast('Ini galeri contoh. Pemesanan belum dibuka, tapi rancanganmu bisa disimpan lewat tautan.'));
+$('#orderBtn').addEventListener('click', () => toast('This is a demo gallery. Ordering is not open yet, but you can save your design with the link.'));
 
 setupReveals();
 start({

@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kala Atelier · Galeri Jam</title>
+  <title>Kala Atelier · Watch Gallery</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <meta name="description" content="Galeri Kala Atelier: pilih jam otomatis, kuarsa, surya, atau digital, bedah mesinnya, lalu rakit jammu sendiri.">
+  <meta name="description" content="The Kala Atelier gallery: pick a luxury sport watch, a jewelry watch or a smartwatch, see how it works, then build your own.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kala Atelier">
-  <meta property="og:title" content="Kala Atelier · Galeri Jam">
-  <meta property="og:description" content="Empat jam, empat ruang. Otomatis, kuarsa, surya, dan digital, lengkap dengan bedah mesin dan perakit jam.">
+  <meta property="og:title" content="Kala Atelier · Watch Gallery">
+  <meta property="og:description" content="Four watches, four rooms. A luxury sport watch, a jewelry watch and two smartwatches, with how they work and a watch builder.">
   <meta property="og:image" content="https://hafidzzein.github.io/kala-atelier/og.png">
   <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -52,31 +52,31 @@
   </div>
 
   <header class="nav" id="nav">
-    <a class="brand" href="index.html" aria-label="Kala Atelier, galeri"><svg class="brand-logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#kala-logo"/></svg><span>KALA</span><small>ATELIER</small></a>
-    <nav class="nav-links" aria-label="Utama">
-      <a href="index.html" aria-current="page">Galeri</a>
+    <a class="brand" href="index.html" aria-label="Kala Atelier, gallery"><svg class="brand-logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#kala-logo"/></svg><span>KALA</span><small>ATELIER</small></a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="index.html" aria-current="page">Gallery</a>
       <a href="jam.html?m=sagara">Sagara</a>
       <a href="jam.html?m=embun">Embun</a>
       <a href="jam.html?m=fajar">Fajar</a>
       <a href="jam.html?m=malam">Malam</a>
-      <a href="rakit.html" class="nav-cta">Rakit jammu</a>
+      <a href="rakit.html" class="nav-cta">Build yours</a>
     </nav>
-    <span class="nav-clock" id="navClock" aria-label="Waktu sekarang">--:--:--</span>
-    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-label="Buka menu"><i></i><i></i></button>
+    <span class="nav-clock" id="navClock" aria-label="Current time">--:--:--</span>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-label="Open menu"><i></i><i></i></button>
   </header>
 
   <canvas id="stage" aria-hidden="true"></canvas>
 
   <main>
     <!-- GALERI: kamera berjalan maju menembus lima ruang; ruang dan jamnya digambar di kanvas -->
-    <section class="voyage" id="galeri" aria-label="Galeri jam">
+    <section class="voyage" id="galeri" aria-label="Watch gallery">
       <div class="voyage-fg">
-        <nav class="voyage-nav" id="voyageNav" aria-label="Pilih jam"></nav>
+        <nav class="voyage-nav" id="voyageNav" aria-label="Choose a watch"></nav>
         <div class="intro-copy" id="introCopy">
-          <p class="eyebrow" data-intro>Kala Atelier · Koleksi 2027</p>
-          <h1 data-split data-split-now>Galeri <em>waktu.</em></h1>
+          <p class="eyebrow" data-intro>Kala Atelier · 2027 Collection</p>
+          <h1 data-split data-split-now>Gallery <em>of time.</em></h1>
         </div>
-        <p class="walk-cue" id="walkCue" data-intro aria-hidden="true">Gulir untuk masuk <span><i></i></span></p>
+        <p class="walk-cue" id="walkCue" data-intro aria-hidden="true">Scroll to enter <span><i></i></span></p>
         <div id="caps"></div>
       </div>
     </section>
@@ -84,8 +84,8 @@
     <!-- DAFTAR KOLEKSI -->
     <section class="collection" id="koleksi">
       <div class="collection-head">
-        <p class="eyebrow" data-reveal>Empat cara menghitung waktu</p>
-        <h2 data-split>Dari gerak tangan sampai <em>seberkas cahaya.</em></h2>
+        <p class="eyebrow" data-reveal>Four ways to keep time</p>
+        <h2 data-split>From a flick of the wrist to <em>a touch of light.</em></h2>
       </div>
       <ol class="rows" id="rows"></ol>
     </section>
@@ -94,17 +94,17 @@
     <section class="band dark">
       <div class="band-inner">
         <p class="eyebrow" data-reveal>Atelier</p>
-        <h2 data-split>Rakit <em>jammu</em> sendiri.</h2>
-        <p data-reveal>Pilih mesin, case, dial, jarum, dan tali. Jamnya berubah saat itu juga, dan rancanganmu bisa dibagikan lewat tautan.</p>
-        <a class="btn solid" href="rakit.html" data-reveal>Mulai merakit</a>
+        <h2 data-split>Build <em>your own</em> watch.</h2>
+        <p data-reveal>Choose the movement, case, dial, hands and strap. The watch changes as you go, and you can share your design with a link.</p>
+        <a class="btn solid" href="rakit.html" data-reveal>Start building</a>
       </div>
     </section>
   </main>
 
   <footer class="footer">
     <div class="brand"><svg class="brand-logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#kala-logo"/></svg><span>KALA</span><small>ATELIER</small></div>
-    <p>Kala Atelier adalah merek fiktif untuk keperluan desain. Nama, logo, kaliber, dan semua desain jamnya orisinal dan tidak meniru merek mana pun.</p>
-    <p class="fine">© 2027 Kala Atelier · Harga dalam Rupiah</p>
+    <p>Kala Atelier is a fictional brand made for design purposes. Its name, logo, calibers and watch designs are original and copy no other brand.</p>
+    <p class="fine">© 2027 Kala Atelier · Prices in Indonesian Rupiah</p>
   </footer>
 
   <script type="module" src="js/home.js"></script>

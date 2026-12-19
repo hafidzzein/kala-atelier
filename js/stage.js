@@ -111,7 +111,7 @@ if (menuBtn) {
   menuBtn.addEventListener('click', () => {
     const open = nav.classList.toggle('menu-open');
     menuBtn.setAttribute('aria-expanded', String(open));
-    menuBtn.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     if (lenis) open ? lenis.stop() : lenis.start();
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('menu-open')) menuBtn.click(); });
@@ -203,7 +203,8 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 // Halaman yang kameranya bergerak bebas (galeri) menyalakan rig.world; rig.active=false menghentikan gambar.
-export const rig = { world: false, active: true };
+// rig.backdrop = { scene, camera } digambar lebih dulu sebagai latar di belakang jam.
+export const rig = { world: false, active: true, backdrop: null };
 const worldPerPx = () => (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / innerHeight;
 
 export async function waitFonts() {
@@ -239,6 +240,8 @@ export class Spin {
       if (!start) return;
       const now = performance.now();
       if (!moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) {
+        // usapan tegak di layar sentuh adalah gulir, bukan putar
+        if (e.pointerType === 'touch' && Math.abs(e.clientY - start.y) > Math.abs(e.clientX - start.x)) { start = null; return; }
         moved = true; this.dragging = true; el.classList.add('grabbing');
         try { el.setPointerCapture(e.pointerId); } catch { /* pointer sudah lepas */ }
         if (lenis) lenis.stop();
@@ -407,7 +410,13 @@ function tick(time) {
   }
   scene.updateMatrixWorld();
   afterHooks.forEach(fn => fn(dt, time));
-  if (rig.world ? rig.active : any || renderer.info.render.frame === 0) renderer.render(scene, camera);
+  if (rig.backdrop) {
+    renderer.autoClear = false;
+    renderer.clear();
+    renderer.render(rig.backdrop.scene, rig.backdrop.camera);
+    renderer.clearDepth();
+    if (any) renderer.render(scene, camera);
+  } else if (rig.world ? rig.active : any || renderer.info.render.frame === 0) renderer.render(scene, camera);
   else if (!rig.world) renderer.clear();
 }
 

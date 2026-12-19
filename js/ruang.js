@@ -74,3 +74,18 @@ export function doorOpen(i, p) {
   return smooth((p - a) / 4);
 }
 export { smooth };
+
+/** Satu ruang saja, untuk latar halaman jam: kembalikan adegan, kamera, dan pengatur lampunya. */
+export async function loadBackdrop(i, renderer) {
+  const scene = new THREE.Scene();
+  const ready = await loadRooms(scene, renderer);
+  await ready(i);
+  rooms.forEach((r, k) => { r.group.visible = k === i; });
+  const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 8, 3000);
+  const mats = new Set();
+  rooms[i].group.traverse(o => { if (o.material) mats.add(o.material); });
+  const base = [...mats].map(m => [m, m.color.clone(), !m.map && m.isMeshBasicMaterial]); // tanpa tekstur = bulan
+  const fit = () => { camera.fov = innerWidth < innerHeight ? 50 : 40; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+  fit(); addEventListener('resize', fit);
+  return { scene, camera, light: (k, moon = k) => base.forEach(([m, c, isMoon]) => m.color.copy(c).multiplyScalar(isMoon ? moon : k)) };
+}

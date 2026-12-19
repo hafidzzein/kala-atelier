@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Jam · Kala Atelier</title>
+  <title>Watch · Kala Atelier</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <meta name="description" content="Kenali jam Kala Atelier dari dekat: cara kerjanya, bedah mesinnya, dan spesifikasi lengkap.">
+  <meta name="description" content="A closer look at Kala Atelier watches: how they work, what is inside and full specifications.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kala Atelier">
-  <meta property="og:title" content="Kala Atelier · Bedah jam">
-  <meta property="og:description" content="Lihat jamnya dari segala sisi, ikuti cara kerjanya, lalu bedah mesinnya.">
+  <meta property="og:title" content="Kala Atelier · Up close">
+  <meta property="og:description" content="See the watch from every side and learn how it works on a single screen.">
   <meta property="og:image" content="https://hafidzzein.github.io/kala-atelier/og.png">
   <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -52,17 +52,17 @@
   </div>
 
   <header class="nav" id="nav">
-    <a class="brand" href="index.html" aria-label="Kala Atelier, galeri"><svg class="brand-logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#kala-logo"/></svg><span>KALA</span><small>ATELIER</small></a>
-    <nav class="nav-links" aria-label="Utama">
-      <a href="index.html">Galeri</a>
+    <a class="brand" href="index.html" aria-label="Kala Atelier, gallery"><svg class="brand-logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#kala-logo"/></svg><span>KALA</span><small>ATELIER</small></a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="index.html">Gallery</a>
       <a href="jam.html?m=sagara">Sagara</a>
       <a href="jam.html?m=embun">Embun</a>
       <a href="jam.html?m=fajar">Fajar</a>
       <a href="jam.html?m=malam">Malam</a>
-      <a href="rakit.html" class="nav-cta">Rakit jammu</a>
+      <a href="rakit.html" class="nav-cta">Build yours</a>
     </nav>
-    <span class="nav-clock" id="navClock" aria-label="Waktu sekarang">--:--:--</span>
-    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-label="Buka menu"><i></i><i></i></button>
+    <span class="nav-clock" id="navClock" aria-label="Current time">--:--:--</span>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-label="Open menu"><i></i><i></i></button>
   </header>
 
   <canvas id="stage" aria-hidden="true"></canvas>
@@ -71,9 +71,8 @@
   <main>
     <!-- PEMBUKA -->
     <section class="j-hero" id="atas">
-      <div class="j-word" id="jWord" aria-hidden="true"></div>
       <div class="j-top">
-        <a class="back-link" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Galeri</a>
+        <a class="back-link" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Gallery</a>
         <p class="j-index" id="jIndex"></p>
       </div>
       <div class="j-anchor hero-stage" id="heroAnchor" tabindex="0" role="img"></div>
@@ -86,12 +85,12 @@
         <div class="j-buy" data-intro>
           <span class="price" id="jPrice"></span>
           <div class="j-btns">
-            <a class="btn line" href="#bedah">Bedah mesinnya</a>
-            <a class="btn solid" id="jRakit" href="rakit.html">Rakit versimu</a>
+            <a class="btn line" href="#cara-kerja">See how it works</a>
+            <a class="btn solid" id="jRakit" href="rakit.html">Build yours</a>
           </div>
         </div>
       </div>
-      <p class="drag-chip" data-intro><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>Seret untuk memutar</p>
+      <p class="drag-chip" data-intro><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>Drag to turn</p>
     </section>
 
     <!-- PENGANTAR -->
@@ -100,41 +99,27 @@
       <dl class="facts" id="jFacts"></dl>
     </section>
 
-    <!-- CARA KERJA -->
-    <section class="j-story" id="cara-kerja">
-      <div class="j-story-grid">
-        <div class="j-steps">
-          <header class="j-steps-head">
-            <p class="eyebrow" data-reveal>Cara kerja</p>
-            <h2 id="jStoryTitle" data-split></h2>
-          </header>
-          <div id="jSteps"></div>
+    <!-- CARA KERJA: satu layar, semua penjelasan langsung terlihat -->
+    <section class="j-kerja dark" id="cara-kerja" aria-labelledby="jKerjaTitle">
+      <header class="kerja-head">
+        <p class="eyebrow" data-reveal>How it works</p>
+        <h2 id="jKerjaTitle" data-reveal></h2>
+      </header>
+      <div class="kerja-grid">
+        <ol class="hows" id="howA"></ol>
+        <div class="kerja-stage">
+          <div class="kerja-anchor" id="kerjaAnchor" tabindex="0" role="img"></div>
+          <button class="btn line kerja-btn" id="uraiBtn" type="button">Reassemble</button>
         </div>
-        <div class="j-story-stage">
-          <div class="j-anchor story-anchor" id="storyAnchor" tabindex="0" role="img"></div>
-          <ol class="step-dots" id="stepDots" aria-hidden="true"></ol>
-        </div>
-      </div>
-    </section>
-
-    <!-- BEDAH -->
-    <section class="j-bedah dark" id="bedah">
-      <div class="j-bedah-pin">
-        <div class="bedah-head">
-          <p class="eyebrow">Bedah mesin</p>
-          <h2>Di balik <em>dial.</em></h2>
-          <p>Gulir pelan-pelan. Jamnya terurai lapis demi lapis, dari kaca sampai tutup belakang. Seret untuk melihat dari sisi lain.</p>
-        </div>
-        <div class="bedah-anchor" id="bedahAnchor" tabindex="0" role="img"></div>
-        <div class="bedah-progress" aria-hidden="true"><span>Utuh</span><div class="track"><i id="explodeBar"></i></div><span>Terurai</span></div>
+        <ol class="hows" id="howB" start="4"></ol>
       </div>
     </section>
 
     <!-- KOMPONEN -->
     <section class="j-parts dark">
       <header class="sec-head">
-        <p class="eyebrow" data-reveal>Komponen</p>
-        <h2 data-split>Isi jamnya, <em>satu per satu.</em></h2>
+        <p class="eyebrow" data-reveal>Components</p>
+        <h2 data-split>What is inside, <em>piece by piece.</em></h2>
       </header>
       <ol class="parts" id="jParts"></ol>
     </section>
@@ -142,12 +127,12 @@
     <!-- SPESIFIKASI -->
     <section class="j-specs" id="spesifikasi">
       <header class="sec-head">
-        <p class="eyebrow" data-reveal>Spesifikasi</p>
-        <h2 data-split>Angka-angkanya.</h2>
+        <p class="eyebrow" data-reveal>Specifications</p>
+        <h2 data-split>The numbers.</h2>
       </header>
       <dl class="specs" id="jSpecs"></dl>
       <div class="care" data-reveal>
-        <h3>Merawatnya</h3>
+        <h3>Care</h3>
         <p id="jCare"></p>
       </div>
     </section>
@@ -155,19 +140,19 @@
     <!-- BERIKUTNYA -->
     <section class="j-next">
       <a class="next-link" id="jNext" href="index.html">
-        <span class="eyebrow">Jam berikutnya</span>
+        <span class="eyebrow">Next watch</span>
         <span class="next-name" id="jNextName"></span>
         <span class="next-kind" id="jNextKind"></span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
-      <nav class="others" id="jOthers" aria-label="Jam lainnya"></nav>
+      <nav class="others" id="jOthers" aria-label="Other watches"></nav>
     </section>
   </main>
 
   <footer class="footer">
     <div class="brand"><svg class="brand-logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#kala-logo"/></svg><span>KALA</span><small>ATELIER</small></div>
-    <p>Kala Atelier adalah merek fiktif untuk keperluan desain. Nama, logo, kaliber, dan semua desain jamnya orisinal dan tidak meniru merek mana pun.</p>
-    <p class="fine">© 2027 Kala Atelier · Harga dalam Rupiah</p>
+    <p>Kala Atelier is a fictional brand made for design purposes. Its name, logo, calibers and watch designs are original and copy no other brand.</p>
+    <p class="fine">© 2027 Kala Atelier · Prices in Indonesian Rupiah</p>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

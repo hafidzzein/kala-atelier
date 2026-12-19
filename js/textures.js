@@ -46,14 +46,15 @@ function spacedText(ctx, text, x, y, spacing) {
 /* ---------------- Dial ---------------- */
 export const DIALS = {
   ivory:  { name: 'Ivory',        base: '#f1eadb', edge: '#d8ccb4', print: '#2b2620', finish: 'grain',    accent: '#a8834a' },
-  biru:   { name: 'Biru malam',   base: '#24407a', edge: '#0d1830', print: '#eef0f4', finish: 'sunburst', accent: '#d9b77c' },
-  hijau:  { name: 'Hijau hutan',  base: '#2f5a43', edge: '#0f2219', print: '#efe9da', finish: 'sunburst', accent: '#d9b77c' },
+  biru:   { name: 'Midnight blue',   base: '#24407a', edge: '#0d1830', print: '#eef0f4', finish: 'sunburst', accent: '#d9b77c' },
+  hijau:  { name: 'Forest green',  base: '#2f5a43', edge: '#0f2219', print: '#efe9da', finish: 'sunburst', accent: '#d9b77c' },
   salmon: { name: 'Salmon',       base: '#e7b59a', edge: '#b9785c', print: '#3a2219', finish: 'matte',    accent: '#3a2219' },
-  grafit: { name: 'Grafit',       base: '#4a4d52', edge: '#17181b', print: '#f1f1ee', finish: 'sunburst', accent: '#e07a43' },
-  putih:  { name: 'Putih opalin', base: '#fbfaf6', edge: '#e3e0d6', print: '#1e1e1e', finish: 'matte',    accent: '#b23a2a' },
+  grafit: { name: 'Graphite',       base: '#4a4d52', edge: '#17181b', print: '#f1f1ee', finish: 'sunburst', accent: '#e07a43' },
+  putih:  { name: 'Opaline white', base: '#fbfaf6', edge: '#e3e0d6', print: '#1e1e1e', finish: 'matte',    accent: '#b23a2a' },
+  mutiara: { name: 'Mother-of-pearl',     base: '#f6f1ee', edge: '#e3d6d2', print: '#8a6a52', finish: 'mutiara',  accent: '#c9986c' },
 };
 
-export function dialTexture(dialKey, { label = 'OTOMATIS', date = false, bezel = false } = {}) {
+export function dialTexture(dialKey, { label = 'AUTOMATIC', date = false, bezel = false } = {}) {
   return cached(`dial:${dialKey}:${label}:${date}`, () => {
     const d = DIALS[dialKey];
     // digambar di ruang 2048 tapi disimpan 1536 px: unggahan ke GPU jauh lebih ringan
@@ -86,6 +87,21 @@ export function dialTexture(dialKey, { label = 'OTOMATIS', date = false, bezel =
           ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
         }
       }
+    } else if (d.finish === 'mutiara') {
+      // kulit mutiara: awan pastel bertumpuk lalu urat halus melengkung
+      const tint = ['255,214,222', '206,232,236', '226,214,246', '255,240,214', '212,238,220', '255,255,255'];
+      for (let i = 0; i < 230; i++) {
+        const x = (rand() * 2 - 1) * R, y = (rand() * 2 - 1) * R, r = R * (0.08 + rand() * 0.3);
+        const cg = ctx.createRadialGradient(x, y, 0, x, y, r), col = tint[Math.floor(rand() * tint.length)];
+        cg.addColorStop(0, `rgba(${col},0.34)`); cg.addColorStop(1, `rgba(${col},0)`);
+        ctx.fillStyle = cg; ctx.save(); ctx.translate(x, y); ctx.rotate(0.6); ctx.scale(1.9, 0.6); ctx.translate(-x, -y);
+        ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore();
+      }
+      for (let i = 0; i < 70; i++) {
+        const y = (rand() * 2 - 1) * R * 1.3;
+        ctx.strokeStyle = `rgba(255,255,255,${0.08 + rand() * 0.2})`; ctx.lineWidth = 2 + rand() * 9;
+        ctx.beginPath(); ctx.moveTo(-R, y); ctx.bezierCurveTo(-R * 0.3, y - 160 * rand(), R * 0.3, y + 260 * rand(), R, y - 420); ctx.stroke();
+      }
     } else if (d.finish === 'grain') {
       for (let i = 0; i < 90000; i++) {
         const x = (rand() * 2 - 1) * R, y = (rand() * 2 - 1) * R;
@@ -107,7 +123,10 @@ export function dialTexture(dialKey, { label = 'OTOMATIS', date = false, bezel =
 
     // trek menit
     ctx.strokeStyle = d.print; ctx.fillStyle = d.print;
-    const rOut = R * 0.955, rIn = R * 0.905;
+    const pearl = d.finish === 'mutiara', rOut = R * 0.955, rIn = R * 0.905;
+    if (pearl) {
+      for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2; ctx.beginPath(); ctx.arc(Math.sin(a) * rOut * 0.985, -Math.cos(a) * rOut * 0.985, i % 5 ? 4 : 8, 0, Math.PI * 2); ctx.fill(); }
+    } else {
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(0, 0, rOut, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, rIn, 0, Math.PI * 2); ctx.stroke();
@@ -127,6 +146,8 @@ export function dialTexture(dialKey, { label = 'OTOMATIS', date = false, bezel =
       ctx.beginPath(); ctx.arc(Math.sin(a) * r, -Math.cos(a) * r, 1.6, 0, Math.PI * 2); ctx.fill();
     }
 
+    }
+
     // tulisan
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `400 46px ${SANS}`;
@@ -136,11 +157,11 @@ export function dialTexture(dialKey, { label = 'OTOMATIS', date = false, bezel =
     spacedText(ctx, label, 0, R * 0.36, 20);
     ctx.font = `400 38px ${SANS}`;
     ctx.globalAlpha = 0.6;
-    spacedText(ctx, label === 'KUARSA' ? '30 M' : '100 M · 330 FT', 0, R * 0.44, 12);
+    spacedText(ctx, label === 'QUARTZ' ? '50 M' : '200 M · 660 FT', 0, R * 0.44, 12);
     ctx.globalAlpha = 1;
     ctx.font = `400 26px ${SANS}`;
     ctx.globalAlpha = 0.55;
-    spacedText(ctx, 'DIRAKIT DI INDONESIA', 0, R * 0.86, 8);
+    spacedText(ctx, 'ASSEMBLED IN INDONESIA', 0, R * 0.86, 8);
     ctx.globalAlpha = 1;
 
     if (date) {
@@ -199,12 +220,13 @@ export function diveInsertTexture(color = '#121416', print = '#e9e4d8') {
 
 /* ---------------- Tali ---------------- */
 export const STRAPS = {
-  'kulit-cokelat': { name: 'Kulit cokelat', kind: 'leather', base: '#6b4127', stitch: '#e7d6b8' },
-  'kulit-hitam':   { name: 'Kulit hitam',   kind: 'leather', base: '#1d1b1a', stitch: '#d9cfbf' },
-  'kulit-hijau':   { name: 'Kulit hijau',   kind: 'leather', base: '#2b3d2f', stitch: '#e7d6b8' },
-  karet:           { name: 'Karet',         kind: 'rubber',  base: '#1b1d20' },
-  rantai:          { name: 'Rantai baja',   kind: 'bracelet' },
-  anyaman:         { name: 'Anyaman baja',  kind: 'mesh' },
+  'kulit-cokelat': { name: 'Brown leather', kind: 'leather', base: '#6b4127', stitch: '#e7d6b8' },
+  'kulit-hitam':   { name: 'Black leather',   kind: 'leather', base: '#1d1b1a', stitch: '#d9cfbf' },
+  'kulit-hijau':   { name: 'Green leather',   kind: 'leather', base: '#2b3d2f', stitch: '#e7d6b8' },
+  karet:           { name: 'Rubber',         kind: 'rubber',  base: '#1b1d20' },
+  butir:           { name: 'Fine beads',   kind: 'bracelet' },
+  rantai:          { name: 'Steel links',   kind: 'bracelet' },
+  anyaman:         { name: 'Steel mesh',  kind: 'mesh' },
 };
 
 export function leatherTextures(key) {
@@ -301,7 +323,7 @@ export function stripesTexture(gold = false) {
   });
 }
 
-export function casebackTexture(text = 'KALA ATELIER · BAJA TAHAN KARAT · 100 M · NO. 0427 · ') {
+export function casebackTexture(text = 'KALA ATELIER · STAINLESS STEEL · NO. 0427 · ') {
   return cached('caseback:' + text, () => {
     const S = 1024, c = makeCanvas(S, S), ctx = c.getContext('2d'), R = S / 2;
     ctx.fillStyle = '#9b9b9b'; ctx.fillRect(0, 0, S, S);
@@ -369,69 +391,86 @@ export function solarTexture() {
   });
 }
 
-/* ---------------- LCD digital ---------------- */
-const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', ' ': '' };
+/* ---------------- Layar jam pintar ---------------- */
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const two = n => String(n).padStart(2, '0');
 
-function drawDigit(ctx, ch, x, y, w, h, t, on, off) {
-  const segs = SEG[ch] ?? '';
-  const g = t * 0.12, ht = t / 2;
-  const H = (x0, x1, yc) => [[x0 + g, yc], [x0 + g + ht, yc - ht], [x1 - g - ht, yc - ht], [x1 - g, yc], [x1 - g - ht, yc + ht], [x0 + g + ht, yc + ht]];
-  const V = (xc, y0, y1) => [[xc, y0 + g], [xc + ht, y0 + g + ht], [xc + ht, y1 - g - ht], [xc, y1 - g], [xc - ht, y1 - g - ht], [xc - ht, y0 + g + ht]];
-  const xl = x + ht, xr = x + w - ht, yt = y + ht, ym = y + h / 2, yb = y + h - ht;
-  const P = { a: H(xl, xr, yt), b: V(xr, yt, ym), c: V(xr, ym, yb), d: H(xl, xr, yb), e: V(xl, ym, yb), f: V(xl, yt, ym), g: H(xl, xr, ym) };
-  for (const [k, pts] of Object.entries(P)) {
-    ctx.fillStyle = segs.includes(k) ? on : off;
-    ctx.beginPath(); pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath(); ctx.fill();
-  }
-}
-
-export function createLCD(theme) {
-  const W = 768, H = 512;
-  const c = makeCanvas(W, H), ctx = c.getContext('2d');
-  const tex = toTexture(c);
-  let last = '';
-  const DAYS = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
-  function draw(d, opts = {}) {
-    const lit = !!opts.lit;
-    const colon = d.getMilliseconds() < 500;
-    const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0'), ss = String(d.getSeconds()).padStart(2, '0');
-    const key = hh + mm + ss + colon + lit;
+// kanvas yang hanya digambar ulang saat detiknya berganti
+function liveFace(w, h, paintFace) {
+  const c = makeCanvas(w, h), ctx = c.getContext('2d'), texture = toTexture(c);
+  let last = -1;
+  return { texture, draw(d) {
+    const key = Math.floor(d.getTime() / 1000);
     if (key === last) return;
     last = key;
-    ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = lit ? theme.lit : theme.bg; ctx.fillRect(0, 0, W, H);
-    // kedalaman layar
-    const vg = ctx.createLinearGradient(0, 0, 0, H);
-    vg.addColorStop(0, 'rgba(0,0,0,0.25)'); vg.addColorStop(0.15, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.12)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-    const on = theme.on, off = theme.off;
-    ctx.fillStyle = on; ctx.font = `600 54px ${SANS}`; ctx.textBaseline = 'top';
-    ctx.fillText(DAYS[d.getDay()], 40, 34);
-    ctx.textAlign = 'right';
-    ctx.fillText(`${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`, W - 40, 34);
-    ctx.textAlign = 'left';
-    ctx.setTransform(1, 0, -0.08, 1, 30, 0);
-    const y = 130, w = 118, h = 236, t = 30;
-    [[hh[0], 40], [hh[1], 178], [mm[0], 352], [mm[1], 490]].forEach(([ch, x]) => drawDigit(ctx, ch, x, y, w, h, t, on, off));
-    ctx.fillStyle = colon ? on : off;
-    ctx.fillRect(315, 190, 22, 22); ctx.fillRect(305, 300, 22, 22);
-    drawDigit(ctx, ss[0], 628, 250, 52, 116, 14, on, off);
-    drawDigit(ctx, ss[1], 690, 250, 52, 116, 14, on, off);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    // bilah detik
-    const n = Math.floor(d.getSeconds() / 2) + 1;
-    for (let i = 0; i < 30; i++) { ctx.fillStyle = i < n ? on : off; ctx.fillRect(40 + i * 23, 420, 16, 40); }
-    ctx.restore();
-    tex.needsUpdate = true;
-  }
-  return { texture: tex, draw };
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.lineCap = 'round';
+    paintFace(ctx, d);
+    texture.needsUpdate = true;
+  } };
+}
+function heart(ctx, x, y, s, color) {
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x, y + s * 0.9);
+  ctx.bezierCurveTo(x - s * 1.7, y - s * 0.3, x - s * 0.8, y - s * 1.3, x, y - s * 0.45);
+  ctx.bezierCurveTo(x + s * 0.8, y - s * 1.3, x + s * 1.7, y - s * 0.3, x, y + s * 0.9); ctx.fill();
+}
+function bolt(ctx, x, y, s, color) {
+  ctx.fillStyle = color; ctx.beginPath();
+  [[0.25, -1], [-0.6, 0.15], [-0.05, 0.15], [-0.25, 1], [0.6, -0.15], [0.05, -0.15]].forEach(([a, b], i) => (i ? ctx.lineTo(x + a * s, y + b * s) : ctx.moveTo(x + a * s, y + b * s)));
+  ctx.closePath(); ctx.fill();
 }
 
-export function overlayTexture(key, w, h, draw) {
-  return cached('overlay:' + key, () => {
-    const c = makeCanvas(w, h), ctx = c.getContext('2d');
-    draw(ctx, w, h, { SERIF, SANS, spacedText });
-    return toTexture(c);
-  });
-}
+// Fajar: cakrawala matahari terbit, jam besar di tengah, dan garis detik di tepi
+export const createRoundFace = () => liveFace(900, 900, (ctx, d) => {
+  const R = 450; ctx.translate(R, R);
+  const sky = ctx.createRadialGradient(0, 470, 40, 0, 470, 620);
+  sky.addColorStop(0, '#ffb45e'); sky.addColorStop(0.35, '#d9572f'); sky.addColorStop(0.72, '#3d1522'); sky.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sky; ctx.fillRect(-R, -R, 900, 900);
+  const s = d.getSeconds();
+  for (let i = 0; i < 60; i++) {
+    const a = i / 60 * Math.PI * 2, big = i % 5 === 0;
+    ctx.strokeStyle = i <= s ? '#ffc37d' : 'rgba(255,255,255,.22)'; ctx.lineWidth = big ? 9 : 5;
+    ctx.beginPath(); ctx.moveTo(Math.sin(a) * 428, -Math.cos(a) * 428); ctx.lineTo(Math.sin(a) * (big ? 396 : 408), -Math.cos(a) * (big ? 396 : 408)); ctx.stroke();
+  }
+  ctx.fillStyle = '#fff';
+  ctx.font = `400 270px ${SANS}`; ctx.fillText(`${two(d.getHours())}:${two(d.getMinutes())}`, 0, -6);
+  ctx.font = `400 54px ${SANS}`; ctx.fillStyle = '#ffd9ae';
+  ctx.fillText(`${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`, 0, -190);
+  heart(ctx, -168, 206, 25, '#fff'); bolt(ctx, 92, 206, 32, '#fff');
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `500 62px ${SANS}`;
+  ctx.fillText('68', -126, 210); ctx.fillText('84%', 124, 210);
+});
+
+// Malam: jam dan menit ditumpuk besar, dua baris kecil di bawahnya
+export const createSquareFace = () => liveFace(820, 996, (ctx, d) => {
+  ctx.textAlign = 'left';
+  ctx.font = `500 56px ${SANS}`; ctx.fillStyle = '#e9c98c'; ctx.fillText(DAYS[d.getDay()], 84, 104);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(`${d.getDate()} ${MONTHS[d.getMonth()]}`, 736, 104);
+  ctx.textAlign = 'left';
+  ctx.font = `500 400px ${SANS}`; ctx.fillText(two(d.getHours()), 58, 330);
+  const g = ctx.createLinearGradient(0, 480, 0, 780); g.addColorStop(0, '#f4dcae'); g.addColorStop(1, '#c08f4c');
+  ctx.fillStyle = g; ctx.fillText(two(d.getMinutes()), 58, 646);
+  // detik: busur kecil di kanan atas
+  const s = d.getSeconds(), cx = 662, cy = 330;
+  ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.arc(cx, cy, 78, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#e9c98c'; ctx.beginPath(); ctx.arc(cx, cy, 78, -Math.PI / 2, -Math.PI / 2 + (s + 0.01) / 60 * Math.PI * 2); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.font = `500 66px ${SANS}`; ctx.fillStyle = '#fff'; ctx.fillText(two(s), cx, cy + 4);
+  heart(ctx, cx - 42, 646, 24, '#ff6a55');
+  ctx.fillStyle = '#fff'; ctx.font = `500 60px ${SANS}`; ctx.textAlign = 'left'; ctx.fillText('62', cx - 2, 650);
+  // bilah baterai
+  bolt(ctx, 108, 880, 34, '#7fe0a4');
+  ctx.lineWidth = 18; ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.moveTo(166, 880); ctx.lineTo(560, 880); ctx.stroke();
+  ctx.strokeStyle = '#7fe0a4'; ctx.beginPath(); ctx.moveTo(166, 880); ctx.lineTo(166 + 394 * 0.91, 880); ctx.stroke();
+  ctx.font = `500 56px ${SANS}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.fillText('91%', 726, 884);
+});
+
+export const cellTexture = label => cached('cell:' + label, () => {
+  const c = makeCanvas(512, 256), ctx = c.getContext('2d');
+  ctx.fillStyle = '#15171a'; ctx.fillRect(0, 0, 512, 256);
+  ctx.fillStyle = '#f1ece2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `500 84px ${SANS}`; ctx.fillText(label, 256, 104);
+  ctx.font = `400 40px ${SANS}`; ctx.fillText('3.87 V · Li-ion', 256, 184);
+  return toTexture(c);
+});

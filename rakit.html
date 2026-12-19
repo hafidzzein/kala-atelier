@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rakit jammu · Kala Atelier</title>
+  <title>Build yours · Kala Atelier</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <meta name="description" content="Rakit jam Kala Atelier sendiri: mesin, case, ukuran, bezel, dial, jarum, tali, dan tutup belakang.">
+  <meta name="description" content="Build your own Kala Atelier watch: movement, case, size, bezel, dial, hands, strap and case back.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kala Atelier">
-  <meta property="og:title" content="Kala Atelier · Rakit jammu">
-  <meta property="og:description" content="Pilih mesin, case, bezel, dial, jarum, dan tali, lihat hasilnya langsung dalam 3D.">
+  <meta property="og:title" content="Kala Atelier · Build yours">
+  <meta property="og:description" content="Choose the movement, case, bezel, dial, hands and strap, and see it live in 3D.">
   <meta property="og:image" content="https://hafidzzein.github.io/kala-atelier/og.png">
   <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -52,17 +52,17 @@
   </div>
 
   <header class="nav" id="nav">
-    <a class="brand" href="index.html" aria-label="Kala Atelier, galeri"><svg class="brand-logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#kala-logo"/></svg><span>KALA</span><small>ATELIER</small></a>
-    <nav class="nav-links" aria-label="Utama">
-      <a href="index.html">Galeri</a>
+    <a class="brand" href="index.html" aria-label="Kala Atelier, gallery"><svg class="brand-logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#kala-logo"/></svg><span>KALA</span><small>ATELIER</small></a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="index.html">Gallery</a>
       <a href="jam.html?m=sagara">Sagara</a>
       <a href="jam.html?m=embun">Embun</a>
       <a href="jam.html?m=fajar">Fajar</a>
       <a href="jam.html?m=malam">Malam</a>
-      <a href="rakit.html" class="nav-cta" aria-current="page">Rakit jammu</a>
+      <a href="rakit.html" class="nav-cta" aria-current="page">Build yours</a>
     </nav>
-    <span class="nav-clock" id="navClock" aria-label="Waktu sekarang">--:--:--</span>
-    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-label="Buka menu"><i></i><i></i></button>
+    <span class="nav-clock" id="navClock" aria-label="Current time">--:--:--</span>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-label="Open menu"><i></i><i></i></button>
   </header>
 
   <canvas id="stage" aria-hidden="true"></canvas>
@@ -70,28 +70,28 @@
   <main class="rakit">
     <div class="rakit-head">
       <p class="eyebrow" data-intro>Atelier</p>
-      <h1 data-split data-split-now>Rakit <em>jammu.</em></h1>
-      <p data-intro>Mulai dari salah satu koleksi, lalu ubah sesukamu. Jamnya berubah saat itu juga. Seret untuk memutar dan melihat setiap sisinya.</p>
-      <div class="starts" id="starts" data-intro aria-label="Mulai dari koleksi"></div>
+      <h1 data-split data-split-now>Build <em>yours.</em></h1>
+      <p data-intro>Start from a piece in the collection, then change anything. The watch updates instantly. Drag to turn it and see every side.</p>
+      <div class="starts" id="starts" data-intro aria-label="Start from the collection"></div>
     </div>
     <div class="rakit-grid">
       <div class="rakit-stage">
-        <div class="rakit-anchor" id="rakitAnchor" tabindex="0" role="img" aria-label="Jam rakitanmu dalam 3D. Seret, atau pakai tombol panah, untuk memutarnya."></div>
+        <div class="rakit-anchor" id="rakitAnchor" tabindex="0" role="img" aria-label="Your watch in 3D. Drag, or use the arrow keys, to turn it."></div>
         <div class="stage-tools">
-          <button class="btn line small" id="flipBtn" type="button">Lihat belakang</button>
-          <button class="btn line small" id="resetView" type="button" aria-label="Kembalikan posisi putar jam">Luruskan jam</button>
+          <button class="btn line small" id="flipBtn" type="button">View back</button>
+          <button class="btn line small" id="resetView" type="button" aria-label="Reset the watch rotation">Straighten</button>
         </div>
-        <p class="drag-chip in-stage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>Seret untuk memutar</p>
+        <p class="drag-chip in-stage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>Drag to turn</p>
       </div>
-      <aside class="panel" id="panel" aria-label="Pilihan rakitan">
+      <aside class="panel" id="panel" aria-label="Build options">
         <div id="options"></div>
         <div class="summary">
-          <div class="summary-row"><span>Rancanganmu</span><b id="sumName">Kala Rakitan</b></div>
+          <div class="summary-row"><span>Your design</span><b id="sumName">Kala Custom</b></div>
           <ul id="sumList"></ul>
           <div class="total"><span>Total</span><b id="sumPrice" aria-live="polite">Rp 0</b></div>
           <div class="summary-actions">
-            <button class="btn line" id="shareBtn" type="button">Salin tautan rancangan</button>
-            <button class="btn solid" id="orderBtn" type="button">Pesan</button>
+            <button class="btn line" id="shareBtn" type="button">Copy design link</button>
+            <button class="btn solid" id="orderBtn" type="button">Order</button>
           </div>
         </div>
       </aside>
@@ -100,8 +100,8 @@
 
   <footer class="footer">
     <div class="brand"><svg class="brand-logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#kala-logo"/></svg><span>KALA</span><small>ATELIER</small></div>
-    <p>Kala Atelier adalah merek fiktif untuk keperluan desain. Nama, logo, kaliber, dan semua desain jamnya orisinal dan tidak meniru merek mana pun.</p>
-    <p class="fine">© 2027 Kala Atelier · Harga dalam Rupiah</p>
+    <p>Kala Atelier is a fictional brand made for design purposes. Its name, logo, calibers and watch designs are original and copy no other brand.</p>
+    <p class="fine">© 2027 Kala Atelier · Prices in Indonesian Rupiah</p>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
