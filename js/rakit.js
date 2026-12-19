@@ -149,7 +149,14 @@ const anchor = $('#rakitAnchor');
 const spin = new Spin({ returnHome: false });
 spin.attach(anchor);
 const build = () => KINDS[kind].build(cfgs[kind]);
-const v = addView(build(), { anchor, spin, pose: { ry: -0.3, rx: 0.08, zoom: KINDS[kind].zoom(cfgs[kind]) } });
+const narrow = matchMedia('(max-width: 900px)');
+const zoom = () => KINDS[kind].zoom(cfgs[kind]) * (narrow.matches ? 1.3 : 1);
+// di layar sempit tombol "Start from" pindah ke samping jam supaya panel pilihannya lega
+const startsEl = $('.starts');
+const placeStarts = () => (narrow.matches ? $('.rakit-view').append(startsEl) : $('#panel').prepend(startsEl));
+placeStarts();
+narrow.addEventListener('change', () => { placeStarts(); v.pose.zoom = zoom(); });
+const v = addView(build(), { anchor, spin, pose: { ry: -0.3, rx: 0.08, zoom: zoom() } });
 v.enter = 0;
 const room = await roomLoad;
 if (room) {
@@ -163,7 +170,7 @@ if (room) {
 function apply({ quiet = false } = {}) {
   fixCfg(kind, cfgs[kind]); renderOptions(); renderSummary();
   swapModel(v, build());
-  v.pose.zoom = KINDS[kind].zoom(cfgs[kind]);
+  v.pose.zoom = zoom();
   if (!reduced && !quiet) { v.hover = 0.6; gsap.to(v, { hover: 0, duration: 0.7, ease: 'power3.out' }); }
 }
 optRoot.addEventListener('click', e => {

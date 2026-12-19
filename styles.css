@@ -310,6 +310,7 @@ body[data-room] .nav-links a, .in-voyage .nav-links a { font-weight: 500; }
 .how p { margin: 0; font-size: 16px; line-height: 1.5; color: rgba(232,224,209,.82); }
 .has-focus .how:not(.is-on) > * { opacity: .5; }
 .how.is-on .how-no, .pin.is-on b { background: var(--gold2); color: #17181b; }
+.how-detail { display: none; }
 .kerja-stage { position: relative; min-height: 340px; }
 .kerja-anchor { position: absolute; inset: 0 0 60px; }
 .kerja-btn { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); min-height: 44px; white-space: nowrap; }
@@ -514,15 +515,19 @@ body[data-room] .nav.scrolled:not(.on-dark) { background: linear-gradient(to bot
   .j-kerja::before { background: linear-gradient(to bottom, transparent 48%, rgba(15,16,18,.82) 58%); }
   .kerja-head h2 { font-size: 32px; }
   .kerja-head .eyebrow { margin-bottom: 4px; }
-  .kerja-grid { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(250px, 35svh) auto; gap: 14px 16px; }
-  .kerja-stage { grid-column: 1 / -1; order: -1; min-height: 0; }
-  .kerja-anchor { inset: 0 0 52px; }
-  .hows { align-content: start; gap: 14px; }
-  .how { display: block; }
-  .how-no { float: left; margin: -2px 8px 0 0; }
-  .how h3 { font-size: 18px; margin: 0 0 4px; min-height: 24px; }
-  .how p { clear: left; font-size: 14px; line-height: 1.4; }
-  .how-no { width: 26px; height: 26px; }
+  /* tepat satu layar: jam mengisi sisa tinggi, judul langkah dua kolom, satu penjelasan selebar layar */
+  .j-kerja { height: 100svh; min-height: 600px; grid-template-rows: auto minmax(0, 1fr); }
+  .kerja-grid { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto auto; gap: 8px; }
+  .kerja-stage { grid-column: 1 / -1; order: -2; min-height: 0; }
+  .kerja-anchor { inset: 0 -8px 50px; }
+  .hows { align-content: start; gap: 6px; }
+  .how { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 8px; border: 1px solid var(--line-dark); border-radius: 14px; background: rgba(18,19,21,.7); cursor: pointer; }
+  .how h3 { font-size: 17px; line-height: 1.1; margin: 0; }
+  .how p { display: none; }
+  .how-no { width: 24px; height: 24px; flex: none; font-size: 12px; }
+  .has-focus .how:not(.is-on) > * { opacity: 1; }
+  .how.is-on { border-color: var(--gold2); background: rgba(212,183,127,.16); }
+  .how-detail { display: block; grid-column: 1 / -1; min-height: 72px; margin: 2px 0 0; font-size: 16px; line-height: 1.45; color: var(--ivory); text-align: center; }
   .j-inside { justify-content: flex-start; gap: 14px; padding: 72px 16px 28px; }
   .inside-head h2 { font-size: 34px; }
   .inside-head .eyebrow { margin-bottom: 4px; }
@@ -541,16 +546,24 @@ body[data-room] .nav.scrolled:not(.on-dark) { background: linear-gradient(to bot
   .j-next { padding: 8vh 16px 10vh; }
   .next-link svg { width: 36px; height: 36px; }
 
-  .rakit { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 8px; min-height: max(100svh, 620px); padding: 70px 10px 10px; }
-  .rakit-head { flex-wrap: nowrap; padding: 0 6px; gap: 8px; }
-  .rakit-head h1 { font-size: 30px; white-space: nowrap; }
-  .kinds button { padding: 0 13px; font-size: 11.5px; letter-spacing: .04em; }
-  .rakit-anchor { inset: 8px 4%; }
-  .stage-tools { position: absolute; left: 4px; right: 4px; bottom: 0; justify-content: space-between; }
-  .stage-tools .btn { padding: 0 14px; }
+  .rakit { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 6px; min-height: max(100svh, 560px); padding: 66px 8px 8px; }
+  .rakit-head { justify-content: center; }
+  .rakit-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .kinds button { padding: 0 20px; font-size: 12px; }
+  .rakit-anchor { inset: 4px 0 0; }
+  .stage-tools { position: absolute; right: 2px; bottom: 6px; flex-direction: column; align-items: stretch; gap: 6px; }
+  .stage-tools .btn { padding: 0 12px; font-size: 10.5px; letter-spacing: .08em; }
   .stage-tools .drag-chip { display: none; }
-  .panel { height: min(54svh, 440px); border-radius: 20px; }
-  .starts { padding: 8px 14px 4px; }
+  .panel { height: clamp(290px, 44svh, 390px); border-radius: 20px; }
+  .starts { position: absolute; z-index: 3; left: 2px; bottom: 6px; padding: 0; }
+  .starts > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .starts div { flex-direction: column; }
+  .start-chip { background: rgba(16,15,14,.6); font-size: 17px; padding: 0 12px; }
+  .opt-tabs { padding-top: 4px; }
+  /* satu baris per pilihan, digeser ke samping, supaya panelnya pendek */
+  .opt-items { flex-wrap: nowrap; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; }
+  .opt-items > * { flex: none; }
+  .opt-head { margin-bottom: 4px; }
   .opt-tabs { padding: 0 6px; }
   .opt-tabs button { font-size: 13px; padding: 0 4px; min-height: 44px; }
   .opt-body { padding: 0 14px 8px; }

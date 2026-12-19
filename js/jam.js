@@ -153,10 +153,30 @@ function focusHow(i) {
   howEls.forEach((el, j) => el.classList.toggle('is-on', j === i));
   pins.forEach((p, j) => { p.el.classList.toggle('is-on', j === i); p.el.classList.toggle('is-dim', i >= 0 && j !== i); });
 }
+// layar sempit: kartu hanya berisi judul, penjelasan yang dipilih tampil selebar layar di bawahnya
+const narrow = matchMedia('(max-width: 900px)'), detail = $('#howDetail');
+let picked = 0;
+function pick(i) {
+  picked = i;
+  detail.textContent = w.how[i].text;
+  focusHow(i);
+  howEls.forEach((el, j) => el.setAttribute('aria-pressed', String(j === i)));
+}
+function layoutHow() {
+  howEls.forEach(el => {
+    if (narrow.matches) { el.tabIndex = 0; el.setAttribute('role', 'button'); }
+    else ['tabindex', 'role', 'aria-pressed'].forEach(a => el.removeAttribute(a));
+  });
+  if (narrow.matches) pick(picked); else focusHow(-1);
+}
+narrow.addEventListener('change', layoutHow);
+layoutHow();
 howEls.forEach((el, i) => {
-  el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') focusHow(i); });
-  el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') focusHow(-1); });
-  el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') focusHow(el.classList.contains('is-on') ? -1 : i); });
+  el.addEventListener('click', () => { if (narrow.matches) pick(i); });
+  el.addEventListener('keydown', e => { if (narrow.matches && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(i); } });
+  el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !narrow.matches) focusHow(i); });
+  el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !narrow.matches) focusHow(-1); });
+  el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' && !narrow.matches) focusHow(el.classList.contains('is-on') ? -1 : i); });
 });
 
 let pinsShown = false;
