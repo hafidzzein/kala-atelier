@@ -86,7 +86,9 @@ addEventListener('pageshow', e => { if (e.persisted && curtain) { leaving = fals
 /* ------------------------------------------------------------------ */
 export let lenis = null;
 if (!reduced) {
-  lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.9, smoothWheel: true });
+  lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.9, smoothWheel: true,
+    // galeri dijelajahi ke depan: usapan ke samping di trackpad juga memajukan kamera
+    gestureOrientation: document.body.classList.contains('page-home') ? 'both' : 'vertical' });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add(t => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
@@ -200,6 +202,8 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 });
+// Halaman yang kameranya bergerak bebas (galeri) menyalakan rig.world; rig.active=false menghentikan gambar.
+export const rig = { world: false, active: true };
 const worldPerPx = () => (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / innerHeight;
 
 export async function waitFonts() {
@@ -331,6 +335,24 @@ export function project(obj) {
   return { x: (vtmp.x * 0.5 + 0.5) * innerWidth, y: (-vtmp.y * 0.5 + 0.5) * innerHeight };
 }
 
+// Jam yang posisinya ditentukan langsung di ruang 3D: v.world = { x, y, z, s, on }
+function placeWorld(v, dt, time, now, d) {
+  const r = v.built.root, w = v.world;
+  v.spin.step(dt);
+  r.visible = w.on;
+  if (!w.on) return false;
+  const kr = 1 - Math.exp(-dt * 12);
+  const ry = v.pose.ry + v.spin.yaw + (reduced ? 0 : Math.sin(time * 0.35 + v.phase) * v.sway);
+  const rx = v.pose.rx + v.spin.pitch;
+  if (!v.cur) v.cur = { ry, rx };
+  v.cur.ry += (ry - v.cur.ry) * kr; v.cur.rx += (rx - v.cur.rx) * kr;
+  r.position.set(w.x, w.y + (reduced ? 0 : Math.sin(time * 0.9 + v.phase) * v.float * v.dims.h), w.z);
+  r.scale.setScalar(w.s * (1 + 0.04 * v.hover));
+  r.rotation.set(v.cur.rx, v.cur.ry, 0, 'YXZ');
+  v.built.update(now, d);
+  return true;
+}
+
 const hooks = [], afterHooks = [];
 export const onFrame = fn => hooks.push(fn);
 export const afterFrame = fn => afterHooks.push(fn);
@@ -345,6 +367,7 @@ function tick(time) {
   let any = false;
   for (const v of views) {
     const r = v.built.root;
+    if (v.world) { any = placeWorld(v, dt, time, now, d) || any; continue; }
     if (!v.anchor) { r.visible = false; continue; }
     const a = v.anchor.getBoundingClientRect();
     v.spin.step(dt);
@@ -384,8 +407,8 @@ function tick(time) {
   }
   scene.updateMatrixWorld();
   afterHooks.forEach(fn => fn(dt, time));
-  if (any || renderer.info.render.frame === 0) renderer.render(scene, camera);
-  else renderer.clear();
+  if (rig.world ? rig.active : any || renderer.info.render.frame === 0) renderer.render(scene, camera);
+  else if (!rig.world) renderer.clear();
 }
 
 /* ------------------------------------------------------------------ */

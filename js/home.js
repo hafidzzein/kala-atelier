@@ -1,85 +1,28 @@
-// Halaman galeri: berjalan ke samping melewati empat ruang. Tiap ruang punya
-// lapisan paralaks sendiri, jamnya bisa diseret, dan sekali klik membuka halamannya.
-import { $, $$, gsap, ScrollTrigger, reduced, progress, nextFrame, waitFonts, addView, Spin, start, setupReveals, onFrame, go, lenis, uploadTextures, tickSound, buzz, renderer, scene, camera } from './stage.js';
+// Halaman galeri: kamera berjalan maju menembus lima ruang. Tiap jam muncul kecil di
+// kejauhan, mendekat, lalu naik melewati kamera sementara pintu di belakangnya terbuka.
+import { $, $$, gsap, reduced, clamp, progress, nextFrame, waitFonts, addView, Spin, start, setupReveals, onFrame, go, lenis, uploadTextures, tickSound, buzz, renderer, scene, camera, rig, THREE } from './stage.js';
 import { buildAnalog, buildDigital } from './watch.js';
 import { WATCHES, PRESETS, rupiah } from './data.js';
+import { loadRooms, updateRooms, smooth, U, ROOM, WATCH_AT } from './ruang.js';
 
-/* ---------- lapisan ruang ---------- */
-// gelombang SVG yang bisa diulang tanpa sambungan
-function wave(amp, len, y, phase = 0, w = 2400, h = 400) {
-  let d = `M0 ${h} L0 ${y}`;
-  for (let x = 0; x < w; x += len) {
-    const a = (x / len) % 2 ? -amp : amp;
-    d += ` Q${x + len / 2} ${y + a + phase} ${x + len} ${y}`;
-  }
-  return d + ` L${w} ${h} Z`;
-}
-const svgLayer = (paths, cls = '') => `<svg class="layer-svg ${cls}" viewBox="0 0 2400 400" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>`;
-const dots = (n, seed, cls) => {
-  let s = seed, out = '';
-  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-  for (let i = 0; i < n; i++) out += `<i class="${cls}" style="left:${(rnd() * 100).toFixed(1)}%;top:${(rnd() * 100).toFixed(1)}%;--s:${(0.4 + rnd()).toFixed(2)};--d:${(rnd() * 6).toFixed(1)}s"></i>`;
-  return out;
-};
-
-const THEMES = {
-  sagara: [
-    [0.08, '<div class="sky"></div><div class="haze"></div>'],
-    [0.3, svgLayer(`<path d="${wave(16, 240, 150)}" fill="#8b9c97"/>`, 'far')],
-    [0.55, svgLayer(`<path d="${wave(22, 320, 210, 4)}" fill="#6c817d"/><path d="${wave(10, 160, 236)}" fill="#5c716e" opacity=".7"/>`, 'mid')],
-    [0.85, svgLayer(`<path d="${wave(26, 420, 300)}" fill="#d9cdb8"/><path d="${wave(8, 210, 318)}" fill="#cbbda5"/>`, 'near')],
-  ],
-  embun: [
-    [0.08, '<div class="sky"></div><div class="halo"></div>'],
-    [0.28, svgLayer(`<path d="${wave(40, 600, 170)}" fill="#a9b29c"/>`, 'far')],
-    [0.5, svgLayer(`<path d="${wave(30, 460, 230, 6)}" fill="#909b84"/>`, 'mid')],
-    [0.8, svgLayer(`<path d="${wave(24, 380, 300)}" fill="#7b876f"/>`, 'near')],
-    [1.25, `<div class="drops">${dots(14, 7, 'drop')}</div>`],
-  ],
-  fajar: [
-    [0.06, '<div class="sky"></div>'],
-    [0.18, '<div class="sun"></div>'],
-    [0.42, '<div class="frames"><i></i><i></i><i></i></div>'],
-    [0.85, svgLayer(`<path d="${wave(34, 700, 280)}" fill="#b9805a"/><path d="${wave(18, 520, 318, 3)}" fill="#a26d4b"/>`, 'near')],
-  ],
-  malam: [
-    [0.05, `<div class="sky"></div><div class="stars">${dots(70, 11, 'star')}</div>`],
-    [0.16, '<div class="moon"></div>'],
-    [0.5, '<div class="grid-floor"></div>'],
-    [1.2, `<div class="motes">${dots(10, 23, 'mote')}</div>`],
-  ],
-};
-
-const trackBg = $('#trackBg'), trackFg = $('#trackFg');
-trackBg.insertAdjacentHTML('beforeend', WATCHES.map(w => `
-  <div class="scene scene-${w.slug}${w.dark ? ' is-dark' : ''}">
-    ${THEMES[w.slug].map(([d, html]) => `<div class="layer" data-depth="${d}">${html}</div>`).join('')}
-    <div class="layer" data-depth="0.7"><span class="scene-word">${w.name}</span></div>
-  </div>`).join(''));
-trackFg.insertAdjacentHTML('beforeend', WATCHES.map(w => `
-  <article class="scene scene-${w.slug}${w.dark ? ' is-dark' : ''}" aria-labelledby="sc-${w.slug}">
+/* ---------- teks tiap jam ---------- */
+$('#caps').innerHTML = WATCHES.map(w => `
+  <article class="cap${w.dark ? ' is-dark' : ''}" aria-labelledby="sc-${w.slug}">
     <div class="scene-stage" data-href="jam.html?m=${w.slug}" tabindex="0" role="link"
-         aria-label="${w.name}, jam ${w.kind.toLowerCase()}. Seret untuk memutar ke segala arah, tekan Enter untuk membuka halamannya."></div>
-    <div class="scene-cap">
-      <p class="scene-no">${w.no} · ${w.kind}</p>
-      <h2 id="sc-${w.slug}">${w.name}</h2>
-      <p class="scene-tag">${w.tagline}</p>
-      <div class="scene-foot">
-        <span class="scene-price">${rupiah(w.price)}</span>
-        <a class="btn ${w.dark ? 'solid' : 'line'} small" href="jam.html?m=${w.slug}">Lihat ${w.name}
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      </div>
+         aria-label="${w.name}, jam ${w.kind.toLowerCase()}. Seret untuk memutar, tekan Enter untuk membuka halamannya."></div>
+    <div class="cap-text">
+      <h2 id="sc-${w.slug}" aria-label="${w.name}">${[...w.name].map((c, i) => `<i aria-hidden="true" style="--i:${i}">${c}</i>`).join('')}</h2>
+      <p class="scene-no">${w.kind}</p>
+      <div class="cap-foot"><span class="scene-price">${rupiah(w.price)}</span><a class="cap-link" href="jam.html?m=${w.slug}">Lihat ${w.name}</a></div>
     </div>
-    <p class="scene-drag" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Seret jamnya</p>
-  </article>`).join(''));
+  </article>`).join('');
+const caps = $$('.cap');
 
-const scenes = $$('.scene', trackFg);
-const bgScenes = $$('.scene', trackBg);
 const names = ['Galeri', ...WATCHES.map(w => w.name)];
 const vnav = $('#voyageNav');
 vnav.innerHTML = `<div class="vn-line"><i id="vnBar"></i></div>` +
-  names.map((n, i) => `<button type="button" data-go="${i}"><span>${String(i).padStart(2, '0')}</span>${n}</button>`).join('');
-const vnBtns = $$('button', vnav);
+  names.map((n, i) => `<button type="button" data-go="${i}" aria-label="${n}"><span>${String(i).padStart(2, '0')}</span>${n}</button>`).join('');
+const vnBtns = $$('button', vnav), bar = $('#vnBar');
 
 $('#rows').innerHTML = WATCHES.map(w => `
   <li data-reveal>
@@ -93,137 +36,221 @@ $('#rows').innerHTML = WATCHES.map(w => `
     </a>
   </li>`).join('');
 
-/* ---------- jam ---------- */
+/* ---------- jalur kamera ---------- */
+// Pasangan [gulir, posisi]: melambat di depan jam, lebih cepat di antara ruang. Kurvanya
+// kubik monoton, jadi kecepatannya menyambung dan kamera tidak pernah tersentak atau mundur.
+const P0 = 0.2, P_END = 4 * ROOM + 10.6;
+const keys = [[0, P0]];
+let acc = 1.15;
+WATCHES.forEach((_, i) => {
+  const y = (i + 1) * ROOM; // ruang ke-(i+1)
+  keys.push([acc, y + 0.6], [acc + 0.5, y + WATCH_AT - 4.3], [acc + 1.1, y + WATCH_AT - 2.45]);
+  acc += 1.8;
+});
+keys.push([acc, P_END]);
+const X = keys.map(k => k[0] / acc), Y = keys.map(k => k[1]);
+const M = (() => {
+  const d = X.slice(1).map((x, i) => (Y[i + 1] - Y[i]) / (x - X[i]));
+  const m = X.map((_, i) => (i === 0 ? d[0] * 0.5 : i === X.length - 1 ? d[i - 1] * 0.5 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i])));
+  return m;
+})();
+function pathAt(t) {
+  t = clamp(t, 0, 1);
+  let i = 0; while (i < X.length - 2 && t > X[i + 1]) i++;
+  const h = X[i + 1] - X[i], u = (t - X[i]) / h, u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * Y[i] + (u3 - 2 * u2 + u) * h * M[i] + (-2 * u3 + 3 * u2) * Y[i + 1] + (u3 - u2) * h * M[i + 1];
+}
+// gulir tempat tiap pilihan berhenti: 0 = pembuka, 1..4 = jam
+const stopAt = i => (i === 0 ? 0 : (keys[i * 3 - 1][0] + 0.3) / acc);
+
+const voyageEl = $('.voyage');
+const span = () => voyageEl.offsetHeight - innerHeight;
+function travelTo(i) {
+  i = clamp(i, 0, WATCHES.length);
+  const y = voyageEl.offsetTop + span() * stopAt(i);
+  if (lenis) lenis.scrollTo(y, { duration: 2.4, easing: t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2) });
+  else scrollTo(0, y);
+}
+vnBtns.forEach(b => b.addEventListener('click', () => travelTo(+b.dataset.go)));
+
+/* ---------- jam dan ruang ---------- */
 await waitFonts();
-progress(15);
+progress(12);
+const roomReady = await loadRooms(scene, renderer);
+await Promise.all([roomReady(0), roomReady(1)]);
+progress(40);
 await nextFrame();
+
 const views = [];
 const wait = ms => new Promise(r => setTimeout(r, ms));
-async function buildRoom(i) {
-  const w = WATCHES[i];
-  const stageEl = $('.scene-stage', scenes[i + 1]);
+function buildWatch(i) {
+  const w = WATCHES[i], el = $('.scene-stage', caps[i]);
   const built = w.model === 'digital' ? buildDigital() : buildAnalog(PRESETS[w.model]);
   const spin = new Spin();
-  spin.attach(stageEl, { onTap: () => { gsap.to(v, { hover: 2.4, duration: 0.6, ease: 'power2.in' }); go(stageEl.dataset.href); } });
-  stageEl.addEventListener('keydown', e => { if (e.key === 'Enter') go(stageEl.dataset.href); });
-  const v = addView(built, { anchor: stageEl, spin, pose: { ry: -0.2, rx: 0.12 }, float: 0.012, sway: 0.12, phase: i * 1.3 });
-  v.enter = 0;
-  stageEl.addEventListener('pointerenter', () => gsap.to(v, { hover: 1, duration: 0.6, ease: 'power3.out' }));
-  stageEl.addEventListener('pointerleave', () => gsap.to(v, { hover: 0, duration: 0.7, ease: 'power3.out' }));
-  views[i] = v;
+  spin.attach(el, { onTap: () => go(el.dataset.href) });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') go(el.dataset.href); });
+  const v = addView(built, { spin, pose: { ry: 0, rx: 0.06 }, float: 0.008, sway: 0.1, phase: i * 1.3 });
+  v.at = (i + 1) * ROOM + WATCH_AT;
+  v.world = { x: 0, y: 0, z: -v.at * U, s: U / v.dims.h, on: false }; // semua jam setinggi 1 satuan ruang
+  el.addEventListener('pointerenter', () => gsap.to(v, { hover: 1, duration: 0.6, ease: 'power3.out' }));
+  el.addEventListener('pointerleave', () => gsap.to(v, { hover: 0, duration: 0.7, ease: 'power3.out' }));
   return v;
 }
 // hanya jam pertama yang ditunggu; tiga lainnya dibangun di latar setelah halaman terbuka
-await buildRoom(0);
+views[0] = buildWatch(0);
 progress(70);
 await nextFrame();
 
-/* ---------- perjalanan ke samping ---------- */
-const N = scenes.length;
-const travel = () => (N - 1) * innerWidth;
-const move = gsap.to([trackBg, trackFg], {
-  x: () => -travel(), ease: 'none',
-  scrollTrigger: {
-    trigger: '.voyage', start: 'top top', end: 'bottom bottom',
-    scrub: reduced ? true : 0.9, invalidateOnRefresh: true,
-    snap: reduced ? false : { snapTo: 1 / (N - 1), duration: { min: 0.35, max: 0.8 }, delay: 0.15, ease: 'power2.inOut' },
-  },
-});
-const st = move.scrollTrigger;
-vnBtns.forEach(b => b.addEventListener('click', () => {
-  const y = st.start + (st.end - st.start) * (+b.dataset.go / (N - 1));
-  lenis ? lenis.scrollTo(y, { duration: 1.6, easing: t => 1 - Math.pow(1 - t, 4) }) : scrollTo(0, y);
-}));
+/* ---------- gerak tiap frame ---------- */
+rig.world = true;
+camera.near = 8;
+function fitCamera() {
+  camera.fov = innerWidth < innerHeight ? 50 : 40;
+  camera.updateProjectionMatrix();
+}
+fitCamera();
+addEventListener('resize', fitCamera);
 
-const layers = bgScenes.map(sc => $$('.layer', sc).map(el => ({ el, depth: +el.dataset.depth })));
-const nav = $('#nav');
-const voyageEl = $('.voyage');
-let navSet = false;
-const bar = $('#vnBar');
-let lastActive = -1;
-onFrame(() => {
-  const W = innerWidth;
-  const tx = gsap.getProperty(trackFg, 'x');
-  scenes.forEach((sc, i) => {
-    const off = i * W + tx; // posisi kiri ruang terhadap layar, 0 saat tepat di tengah
-    if (Math.abs(off) > W * 1.2) return;
-    if (!reduced) layers[i].forEach(l => { l.el.style.transform = `translate3d(${(-off * (1 - l.depth)).toFixed(1)}px,0,0)`; });
-    const v = views[i - 1];
-    if (v) v.pose.ry = -0.2 + (off / W) * 1.1; // jam berbelok saat datang dari samping
+const look = { x: 0, y: 0, tx: 0, ty: 0 };
+if (!reduced) addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  look.tx = e.clientX / innerWidth - 0.5; look.ty = e.clientY / innerHeight - 0.5;
+}, { passive: true });
+
+const intro = $('#introCopy'), cue = $('#walkCue'), nav = $('#nav'), canvas = $('#stage');
+let pos = P0, lastActive = -1, navSet = false;
+onFrame(dt => {
+  const s = span(), sc = scrollY - voyageEl.offsetTop;
+  const t = clamp(sc / s, 0, 1);
+  const inView = sc < s + 2;
+  if (rig.active !== inView) { rig.active = inView; canvas.style.visibility = inView ? '' : 'hidden'; }
+
+  // satu peredam di atas Lenis: awal dan akhir gerak jadi melengkung, tanpa tarikan ke titik henti
+  const goal = pathAt(t);
+  pos += (goal - pos) * (reduced ? 1 : 1 - Math.exp(-dt * 11));
+  if (Math.abs(goal - pos) < 1e-4) pos = goal;
+  look.x += (look.tx - look.x) * (1 - Math.exp(-dt * 3)); look.y += (look.ty - look.y) * (1 - Math.exp(-dt * 3));
+  const calm = smooth((P_END - pos) / 2); // di ujung, kamera lurus ke bulan
+  camera.position.set(look.x * 14 * calm, (-look.y * 8 + 4) * calm + 25 * (1 - calm), -pos * U);
+  camera.rotation.set(look.y * -0.012 * calm, look.x * -0.03 * calm, 0);
+  updateRooms(pos);
+
+  views.forEach((v, i) => {
+    if (!v) return;
+    const near = v.at - pos;                    // jarak kamera ke jam
+    const rise = smooth((2.5 - near) / 1.9);    // lewat titik ini jamnya naik ke atas kamera
+    v.world.on = v.ready !== false && near > 0.1 && near < ROOM + 1.5;
+    v.world.y = (0.2 + rise * 1.75) * U;
+    v.pose.ry = -0.32 * smooth((near - 3) / 6) + rise * 0.35;
+    v.pose.rx = 0.06 - rise * 0.35;
   });
-  // tema nav mengikuti ruang yang sedang tampil selama galeri masih menutupi bagian atas layar
-  const vb = voyageEl.getBoundingClientRect();
-  const over = vb.top <= 60 && vb.bottom > 60;
-  if (over) { navSet = true; nav.classList.toggle('on-dark', scenes[Math.round(clamp01(-tx / ((N - 1) * W)) * (N - 1))].classList.contains('is-dark')); }
+
+  // judul besar diam di ruang; kamera menembusnya
+  const k = 3.6 / Math.max(0.35, 3.6 - (pos - P0));
+  const io = clamp(1 - (k - 1.5) / 3.2, 0, 1);
+  intro.style.transform = `scale(${k.toFixed(4)})`;
+  intro.style.opacity = io.toFixed(3);
+  intro.style.visibility = io > 0 ? '' : 'hidden';
+  if (cueReady) cue.style.opacity = clamp(1 - (pos - P0) * 1.6, 0, 1).toFixed(3);
+
+  let active = 0;
+  caps.forEach((c, i) => {
+    const near = (i + 1) * ROOM + WATCH_AT - pos;
+    c.classList.toggle('on', near < 5.6 && near > 1.35);
+    if (near < 9) active = i + 1;
+  });
+  ensureWatch(Math.min(WATCHES.length - 1, Math.floor((pos + 3) / ROOM)));
+  bar.style.transform = `scaleX(${t.toFixed(4)})`;
+
+  const dark = pos > 4 * ROOM - 3.2 && pos < P_END - 0.6;
+  vnav.classList.toggle('gone', pos > P_END - 1.2);
+  vnav.classList.toggle('on-dark', dark);
+  const over = sc < s + innerHeight - 60;
+  nav.classList.toggle('in-voyage', over);
+  if (over) { navSet = true; nav.classList.toggle('on-dark', dark); }
   else if (navSet) { navSet = false; nav.classList.remove('on-dark'); }
-  const p = clamp01(-tx / ((N - 1) * W));
-  // ruang berikutnya yang akan didatangi harus sudah punya jam
-  ensureRoom(Math.min(N - 2, Math.ceil(p * (N - 1) + 0.15) - 1));
-  bar.style.transform = `scaleX(${p.toFixed(4)})`;
-  const active = Math.round(p * (N - 1));
   if (active !== lastActive) {
     if (lastActive !== -1) { tickSound(1.3); buzz(10); }
     lastActive = active;
-    vnBtns.forEach((b, i) => b.setAttribute('aria-current', i === active ? 'true' : 'false'));
-    vnav.classList.toggle('on-dark', scenes[active].classList.contains('is-dark'));
+    vnBtns.forEach((b, i) => b.setAttribute('aria-current', String(i === active)));
   }
+  tuneQuality(dt, Math.abs(goal - pos) > 0.01);
 });
-const clamp01 = x => Math.min(1, Math.max(0, x));
 
-// Tab ke jam di ruang lain: bawa layar ke ruang itu agar fokus tidak tersangkut di luar layar
-trackFg.addEventListener('focusin', e => {
-  const sc = e.target.closest('.scene');
-  const i = scenes.indexOf(sc);
-  if (i < 0 || !st.isActive && scrollY > st.end) return;
-  const y = st.start + (st.end - st.start) * (i / (N - 1));
-  if (Math.abs(scrollY - y) < innerHeight * 0.4) return;
-  lenis ? lenis.scrollTo(y, { duration: 1.1, immediate: reduced }) : scrollTo(0, y);
-  // browser menggeser panel yang di-overflow; kembalikan agar hanya gerak GSAP yang berlaku
-  $$('.voyage-layer').forEach(l => { l.scrollLeft = 0; });
+// Laptop atau HP yang tidak sanggup: turunkan ketajaman kanvas bertahap, gerak tetap mulus.
+// Kalau penurunan tidak mempercepat apa pun, penyebabnya bukan GPU (misalnya layar atau mode hemat
+// daya yang membatasi frame), jadi ketajamannya dikembalikan dan penyesuaian berhenti.
+let sum = 0, seen = 0, before = 0, settled = false, ratio = Math.min(devicePixelRatio, 1.75);
+renderer.setPixelRatio(ratio);
+function setRatio(r) { ratio = r; renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight, false); }
+let lastRatio = ratio;
+function tuneQuality(dt, moving) {
+  if (settled || !moving || dt >= 0.05) return; // 0,05 = frame tertahan (tab tersembunyi)
+  sum += dt; seen++;
+  if (seen < 50) return;
+  const avg = sum / seen; sum = seen = 0;
+  if (before && avg > before * 0.9) { setRatio(lastRatio); settled = true; return; }
+  if (avg > 0.021 && ratio > 0.8) { before = avg; lastRatio = ratio; setRatio(Math.max(0.8, ratio * 0.8)); }
+  else before = 0;
+}
+
+/* ---------- kiri dan kanan ---------- */
+const inVoyage = () => scrollY < voyageEl.offsetTop + span() + 10;
+addEventListener('keydown', e => {
+  if (!inVoyage() || e.target.closest?.('.scene-stage, input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowRight') travelTo(lastActive + 1);
+  else if (e.key === 'ArrowLeft') travelTo(lastActive - 1);
 });
-$$('.voyage-layer').forEach(l => l.addEventListener('scroll', () => { l.scrollLeft = 0; }));
+let t0 = null;
+addEventListener('touchstart', e => {
+  t0 = e.touches.length === 1 && inVoyage() && !e.target.closest('.scene-stage, .nav') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+}, { passive: true });
+addEventListener('touchend', e => {
+  if (!t0) return;
+  const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
+  t0 = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) travelTo(lastActive + (dx < 0 ? 1 : -1));
+}, { passive: true });
 
+/* ---------- mulai ---------- */
+let cueReady = reduced;
 setupReveals();
 start({
   onReveal() {
     if (!reduced) {
-      const tl = gsap.timeline({ delay: 0.35 });
-      tl.from($$('.wi', $('.intro-copy h1')), { yPercent: 110, duration: 1.3, ease: 'expo.out', stagger: 0.08 })
-        .from('.intro-logo', { autoAlpha: 0, scale: 0.8, rotate: -40, duration: 1.4, ease: 'expo.out' }, 0)
-        .from('[data-intro]', { autoAlpha: 0, y: 14, duration: 0.8, ease: 'power3.out', stagger: 0.1 }, 0.2)
+      gsap.timeline({ delay: 0.35 })
+        .from($$('.wi', intro), { yPercent: 110, duration: 1.3, ease: 'expo.out', stagger: 0.08 })
+        .from('[data-intro]', { autoAlpha: 0, y: 14, duration: 0.8, ease: 'power3.out', stagger: 0.1, onComplete: () => { cueReady = true; } }, 0.2)
         .from('.voyage-nav', { autoAlpha: 0, y: 20, duration: 0.8, ease: 'power3.out' }, 0.4);
     }
-    reveal(views[0], 0.3);
     loadRest();
   },
 });
 
-function reveal(v, delay = 0) {
-  if (!v) return;
-  if (reduced) v.enter = 1; else gsap.to(v, { enter: 1, duration: 1.6, ease: 'expo.out', delay });
-}
-// Jam lain dibangun satu per satu saat browser senggang. Kalau pengunjung sudah
-// menuju ruangnya lebih dulu, jam itu dibangun saat itu juga.
-const building = new Map();
-function ensureRoom(i) {
+// Jam dan ruang lain disiapkan satu per satu saat browser senggang; kalau pengunjung
+// lebih cepat, jam berikutnya disiapkan saat itu juga.
+const building = new Map([[0, Promise.resolve()]]);
+function ensureWatch(i) {
   if (i < 0 || i >= WATCHES.length) return null;
   if (!building.has(i)) building.set(i, (async () => {
-    const v = await buildRoom(i);
-    await uploadTextures([v.built.root]);
-    v.built.root.visible = true;
-    try { await (renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera)); } catch { /* lanjut */ }
-    v.built.root.visible = false;
-    reveal(v);
-    return v;
+    const tex = roomReady(i + 1);
+    const v = buildWatch(i);
+    v.ready = false;
+    views[i] = v;
+    await Promise.all([tex, uploadTextures([v.built.root])]);
+    const r = v.built.root;
+    r.visible = true;
+    const warm = renderer.compileAsync(r, camera, scene);
+    r.visible = false;
+    try { await warm; } catch { /* lanjut */ }
+    v.ready = true;
   })());
   return building.get(i);
 }
-building.set(0, Promise.resolve(views[0]));
 const idle = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 200)));
 async function loadRest() {
   await wait(1600); // biarkan tirai dan judul selesai bergerak dulu
-  for (let i = 1; i < WATCHES.length; i++) {
-    await idle();
-    await ensureRoom(i);
-  }
+  for (let i = 1; i < WATCHES.length; i++) { await idle(); await ensureWatch(i); }
 }
+// dipakai untuk pengujian
+window.kala.hero = { get pos() { return pos; }, views, travelTo, pathAt, renderer, scene, camera, get ratio() { return ratio; }, ready: () => Promise.all(WATCHES.map((_, i) => ensureWatch(i))) };

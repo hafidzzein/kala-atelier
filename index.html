@@ -68,28 +68,17 @@
   <canvas id="stage" aria-hidden="true"></canvas>
 
   <main>
-    <!-- GALERI: berjalan ke samping melewati empat ruang -->
+    <!-- GALERI: kamera berjalan maju menembus lima ruang; ruang dan jamnya digambar di kanvas -->
     <section class="voyage" id="galeri" aria-label="Galeri jam">
-      <!-- latar di bawah kanvas, teks di atasnya: jam 3D terselip di antara keduanya -->
-      <div class="voyage-layer voyage-bg" aria-hidden="true"><div class="track" id="trackBg">
-        <div class="scene scene-intro">
-          <div class="layer" data-depth="0.12"><div class="hall-sky"></div></div>
-          <div class="layer" data-depth="0.3"><div class="hall"><i></i><i></i><i></i><i></i><i></i></div></div>
-          <div class="layer" data-depth="0.6"><div class="hall-floor"></div></div>
+      <div class="voyage-fg">
+        <nav class="voyage-nav" id="voyageNav" aria-label="Pilih jam"></nav>
+        <div class="intro-copy" id="introCopy">
+          <p class="eyebrow" data-intro>Kala Atelier · Koleksi 2027</p>
+          <h1 data-split data-split-now>Galeri <em>waktu.</em></h1>
         </div>
-      </div></div>
-      <div class="voyage-layer voyage-fg"><div class="track" id="trackFg">
-        <div class="scene scene-intro">
-          <div class="intro-copy">
-            <svg class="intro-logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#kala-logo"/></svg>
-            <p class="eyebrow" data-intro>Kala Atelier · Koleksi 2027</p>
-            <h1 data-split data-split-now>Galeri <em>waktu.</em></h1>
-            <p class="intro-lead" data-intro>Empat jam, empat ruang. Gulir untuk berjalan ke samping.</p>
-          </div>
-          <p class="walk-cue" data-intro aria-hidden="true">Gulir <span><i></i></span></p>
-        </div>
+        <p class="walk-cue" id="walkCue" data-intro aria-hidden="true">Gulir untuk masuk <span><i></i></span></p>
+        <div id="caps"></div>
       </div>
-      <nav class="voyage-nav" id="voyageNav" aria-label="Pilih ruang"></nav></div>
     </section>
 
     <!-- DAFTAR KOLEKSI -->

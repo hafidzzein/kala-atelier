@@ -167,94 +167,59 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 /* ================================================================== */
 /* GALERI                                                             */
 /* ================================================================== */
-.voyage { position: relative; height: calc(100svh + 4 * 115vw); }
-.voyage-layer { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-.voyage-bg { z-index: 0; background: var(--ivory); }
-.voyage-fg { z-index: 2; margin-top: -100svh; pointer-events: none; }
-.track { display: flex; height: 100%; width: max-content; will-change: transform; }
-.scene { position: relative; flex: 0 0 100vw; height: 100%; overflow: hidden; }
-.voyage-bg .scene { overflow: hidden; }
-.layer { position: absolute; inset: 0; will-change: transform; }
-.layer-svg path { stroke: none; }
-.layer-svg { position: absolute; left: -5%; width: 110%; height: 52%; bottom: 0; }
-.layer-svg.far { height: 58%; }
-.layer-svg.mid { height: 50%; }
-.layer-svg.near { height: 34%; }
+/* satu gerak maju: tinggi section = panjang perjalanan, isinya menempel di layar */
+.voyage { position: relative; height: 900svh; }
+.voyage-fg { position: sticky; top: 0; height: 100svh; overflow: hidden; z-index: 2; pointer-events: none; }
+.voyage-fg a, .voyage-fg button { pointer-events: auto; }
+.voyage.is-dark { color: var(--ivory); }
 
-/* ruang pembuka: lorong lengkung */
-.hall-sky { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 30%, #efe7d8 0%, var(--ivory) 55%, #d8cdb9 100%); }
-.hall { position: absolute; left: -8%; right: -8%; top: 12%; bottom: 22%; display: flex; justify-content: center; gap: 4.5%; }
-.hall i { flex: 0 0 13%; border-radius: 999px 999px 0 0; background: linear-gradient(180deg, #d4c8b2, #e1d7c6 60%, #ddd2bf); box-shadow: inset 0 30px 60px rgba(90,70,40,.2); }
-.hall i:nth-child(3) { flex-basis: 19%; background: linear-gradient(180deg, #cfc1a8, #ded3c0); }
-.hall-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 24%; background: linear-gradient(180deg, #d3c7b1, #ddd3c2 50%, #e2d9c9); }
-.hall-floor::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: rgba(90,70,40,.25); }
-
-/* Sagara: laut senja */
-.scene-sagara .sky { position: absolute; inset: 0; background: linear-gradient(180deg, #c9cfc6 0%, #dcd6c6 45%, #d9cdb8 100%); }
-.scene-sagara .haze { position: absolute; left: 30%; right: 0; top: 8%; height: 50%; background: radial-gradient(ellipse at 60% 50%, rgba(245,232,205,.7), transparent 65%); }
-/* Embun: bukit berkabut */
-.scene-embun .sky { position: absolute; inset: 0; background: linear-gradient(180deg, #d5d8c9 0%, #cfd2bf 50%, #bcc2ac 100%); }
-.scene-embun .halo { position: absolute; left: 50%; top: 14%; width: 46vmin; height: 46vmin; margin-left: -5vmin; border-radius: 50%; background: radial-gradient(circle, rgba(250,246,232,.85), rgba(250,246,232,0) 70%); }
-.drops { position: absolute; inset: 0; }
-.drop { position: absolute; width: calc(10px * var(--s)); height: calc(14px * var(--s)); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), rgba(200,210,190,.35) 60%, rgba(120,135,110,.4)); animation: fall 7s var(--d) ease-in-out infinite alternate; }
-@keyframes fall { to { translate: 0 18px; } }
-/* Fajar: matahari terbit */
-.scene-fajar .sky { position: absolute; inset: 0; background: linear-gradient(180deg, #d8b48e 0%, #e3c49f 45%, #d5a47c 100%); }
-.scene-fajar .sun { position: absolute; left: 50%; top: 18%; width: 52vmin; height: 52vmin; margin-left: -6vmin; border-radius: 50%; background: radial-gradient(circle, #f3dcb6 0%, #ebc796 55%, rgba(235,199,150,0) 72%); }
-.frames { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-.frames i { position: absolute; border: 1px solid rgba(110,62,32,.35); border-radius: 46% 46% 6px 6px; translate: -50% -50%; }
-.frames i:nth-child(1) { width: 30vmin; height: 50vmin; } .frames i:nth-child(2) { width: 42vmin; height: 66vmin; } .frames i:nth-child(3) { width: 54vmin; height: 82vmin; }
-/* Malam: langit bintang */
-.scene-malam .sky { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 70% at 60% 30%, #23272e 0%, #15161a 60%, #0f1013 100%); }
-.stars, .motes { position: absolute; inset: 0; }
-.star { position: absolute; width: calc(2px * var(--s)); height: calc(2px * var(--s)); border-radius: 50%; background: #e8e0d1; opacity: .5; animation: twinkle 3.4s var(--d) ease-in-out infinite alternate; }
-@keyframes twinkle { to { opacity: .1; } }
-.moon { position: absolute; right: 12%; top: 12%; width: 18vmin; height: 18vmin; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #ddd6c6, #a9a395 70%); box-shadow: 0 0 80px 10px rgba(200,195,180,.12); }
-.grid-floor { position: absolute; left: -20%; right: -20%; bottom: 0; height: 32%; background: repeating-linear-gradient(90deg, rgba(98,240,222,.1) 0 1px, transparent 1px 7%), linear-gradient(180deg, transparent, rgba(98,240,222,.06)); transform: perspective(500px) rotateX(58deg); transform-origin: bottom; }
-.mote { position: absolute; width: calc(5px * var(--s)); height: calc(5px * var(--s)); border-radius: 50%; background: rgba(98,240,222,.45); filter: blur(1px); animation: fall 6s var(--d) ease-in-out infinite alternate; }
-
-.scene-word { position: absolute; left: 50%; top: 50%; translate: -50% -56%; font-family: var(--serif); font-size: clamp(120px, 24vw, 380px); line-height: 1; letter-spacing: -.02em; color: rgba(60,45,25,.07); white-space: nowrap; }
-.is-dark .scene-word { color: rgba(232,224,209,.05); }
-
-/* lapisan depan: teks, tombol, area putar */
-.voyage-fg a, .voyage-fg button, .scene-stage { pointer-events: auto; }
-.intro-copy { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -54%; display: grid; justify-items: center; text-align: center; gap: 14px; padding: 0 var(--pad); }
-.intro-logo { width: 64px; height: 64px; color: var(--gold-ink); }
-.intro-copy h1 { font-size: clamp(64px, 9vw, 150px); }
-.intro-lead { margin: 0; max-width: 34ch; color: var(--ink2); }
-.walk-cue { position: absolute; right: var(--pad); bottom: 96px; display: flex; align-items: center; gap: 12px; margin: 0; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
-.walk-cue span { position: relative; width: 70px; height: 1px; background: var(--line); overflow: hidden; }
+.intro-copy { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; text-align: center; padding: 0 var(--pad) 4vh; transform-origin: 50% 50%; will-change: transform, opacity; }
+.intro-copy h1 { font-size: clamp(64px, 10.5vw, 190px); }
+.intro-copy em { color: var(--gold-ink); }
+.walk-cue { position: absolute; left: 0; right: 0; bottom: 104px; display: grid; justify-items: center; gap: 12px; margin: 0; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink2); }
+.walk-cue span { position: relative; width: 1px; height: 34px; background: var(--line); overflow: hidden; }
 .walk-cue i { position: absolute; inset: 0; background: var(--gold-ink); animation: cue 2.2s var(--ease) infinite; }
-@keyframes cue { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes cue { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
 
-.scene-stage { position: absolute; left: 42%; right: 8%; top: 17%; bottom: 17%; border-radius: 40px; touch-action: pan-y; }
-.scene-cap { position: absolute; left: var(--pad); top: 44%; translate: 0 -50%; width: min(32vw, 420px); display: grid; gap: 12px; }
-.scene-no { margin: 0; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--gold-ink); }
-.scene-cap h2 { font-size: clamp(60px, 7vw, 120px); }
-.scene-tag { margin: 0; font-family: var(--serif); font-style: italic; font-size: 22px; line-height: 1.35; color: var(--ink2); }
-.scene-foot { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-top: 10px; }
-.scene-price { font-family: var(--serif); font-size: 24px; }
-.scene-drag { position: absolute; right: 8%; bottom: 96px; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
-.scene-drag svg { width: 16px; height: 16px; }
-.is-dark .scene-cap, .is-dark .scene-price { color: var(--ivory); }
-.is-dark .scene-tag { color: rgba(232,224,209,.72); }
-.is-dark .scene-no { color: var(--gold2); }
-.is-dark .scene-drag { color: rgba(232,224,209,.6); }
-.scene-fajar .scene-tag { color: #4a2f1c; }
-.scene-fajar .scene-no { color: #6e3f1f; }
+/* area seret di atas jam, hanya aktif saat jamnya tampil */
+.scene-stage { position: absolute; left: 50%; top: 12%; width: min(36vw, 420px); height: 56%; translate: -50% 0; border-radius: 40px; visibility: hidden; }
+.cap.on .scene-stage { visibility: visible; pointer-events: auto; }
+
+/* nama jam di bawah tengah: huruf muncul satu per satu */
+.cap-text { position: absolute; left: 0; right: 0; bottom: 92px; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 0 20px; visibility: hidden; transition: visibility 0s .5s; }
+.cap.on .cap-text { visibility: visible; transition-delay: 0s; }
+.cap-text > * { opacity: 0; transform: translateY(10px); transition: opacity .45s ease, transform .6s var(--ease); }
+.cap.on .cap-text > * { opacity: 1; transform: none; transition-duration: .8s, .9s; transition-delay: calc(.12s * var(--o, 1)); }
+.cap-text h2 { --o: 0; opacity: 1; transform: none; font-size: clamp(44px, 5.4vw, 92px); letter-spacing: .01em; }
+.cap-text h2 i { display: inline-block; font-style: normal; opacity: 0; filter: blur(6px); transform: translateY(.18em); transition: opacity .4s ease, filter .4s ease, transform .5s var(--ease); }
+.cap.on h2 i { opacity: 1; filter: none; transform: none; transition-duration: .8s; transition-delay: calc(55ms * var(--i)); }
+.scene-no { margin: 0; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; }
+.cap-foot { --o: 3; display: flex; align-items: center; gap: 22px; }
+.scene-price { font-family: var(--serif); font-size: 22px; }
+.cap-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; font-weight: 400; background: linear-gradient(currentColor, currentColor) 0 calc(100% - 10px) / 100% 1px no-repeat; transition: background-size .5s var(--ease); }
+.cap-link:hover { background-size: 40% 1px; }
+.cap.is-dark { color: var(--ivory); }
 
 /* navigasi ruang */
-.voyage-nav { position: absolute; left: var(--pad); right: var(--pad); bottom: 26px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; pointer-events: auto; }
+.voyage-nav { z-index: 3; position: absolute; left: var(--pad); right: var(--pad); bottom: 26px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; pointer-events: auto; }
 .vn-line { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line); }
 .vn-line i { position: absolute; inset: 0; background: var(--gold-ink); transform: scaleX(0); transform-origin: left; }
-.voyage-nav button { display: flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 14px 0 0; border: 0; background: none; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); transition: color .4s; }
-.voyage-nav button span { font-size: 10px; color: var(--gold-ink); }
-.voyage-nav button[aria-current="true"] { color: var(--ink); }
+.voyage-nav button { display: flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 14px 0 0; border: 0; background: none; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink2); transition: color .4s; }
+.voyage-nav button span { font-size: 10px; color: inherit; opacity: .75; }
+.voyage-nav button[aria-current="true"] { color: var(--ink); font-weight: 500; }
 .voyage-nav.on-dark button { color: rgba(232,224,209,.55); }
 .voyage-nav.on-dark button[aria-current="true"] { color: var(--ivory); }
 .voyage-nav.on-dark .vn-line { background: var(--line-dark); }
 .voyage-nav.on-dark .vn-line i, .voyage-nav.on-dark button span { background-color: transparent; color: var(--gold2); }
 .voyage-nav.on-dark .vn-line i { background: var(--gold2); }
+
+/* di dalam ruang, nav tanpa kabut supaya ruangnya utuh */
+.nav.in-voyage:not(.menu-open) { background: none !important; backdrop-filter: none; }
+.nav.in-voyage:not(.menu-open) :is(.brand-logo, .brand small, .nav-clock) { color: inherit; }
+.cap.is-dark .cap-text::before { content: ''; position: absolute; z-index: -1; inset: -10px 50% -24px; width: min(640px, 100vw); translate: -50% 0; opacity: 1; transform: none; background: radial-gradient(closest-side, rgba(12,13,15,.92) 35%, rgba(12,13,15,0)); }
+/* transisinya di isi nav, bukan di nav: opasitas nav sendiri dianimasikan GSAP */
+.voyage-nav > * { transition: opacity .5s ease, visibility .5s, color .4s; }
+.voyage-nav.gone > * { opacity: 0; visibility: hidden; }
 
 /* daftar koleksi */
 .collection { position: relative; padding: 18vh var(--pad) 14vh; }
@@ -471,7 +436,8 @@ a.other:hover { border-color: var(--ink); background: rgba(255,255,255,.5); }
 }
 @media (max-width: 900px) {
   .nav { gap: 12px; padding: 12px 16px; }
-  .menu-btn { display: block; order: 3; }
+  .menu-btn { display: block; order: 3; flex: none; }
+  .sound-btn { flex: none; }
   .nav-clock { margin-left: auto; }
   .nav-links {
     position: fixed; inset: 0; z-index: -1; margin: 0; padding: 100px 28px 40px;
@@ -485,18 +451,13 @@ a.other:hover { border-color: var(--ink); background: rgba(255,255,255,.5); }
   .nav-links a::after { left: 0; right: 0; bottom: 8px; }
   .nav-links .nav-cta { margin: 24px 0 0; padding: 0 24px; font-family: var(--sans); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; min-height: 52px; }
 
-  .voyage { height: calc(100svh + 4 * 105vw); }
-  .scene-stage { left: 4%; right: 4%; top: 13%; bottom: 44%; }
-  .scene-cap { left: 20px; right: 20px; top: auto; bottom: 110px; translate: none; width: auto; gap: 6px; }
-  .scene-cap h2 { font-size: 56px; }
-  .scene-tag { font-size: 18px; }
-  .scene-foot { margin-top: 4px; gap: 14px; }
-  .scene-drag { right: 20px; top: 76px; bottom: auto; }
-  .scene-word { top: 34%; font-size: 150px; }
-  .walk-cue { left: 0; right: 0; justify-content: center; bottom: 100px; }
+  .voyage { height: 820svh; }
+  .scene-stage { width: 66vw; top: 14%; height: 48%; }
+  .cap-text { bottom: 96px; gap: 4px; }
+  .cap-text h2 { font-size: 58px; }
+  .walk-cue { bottom: 108px; }
   .voyage-nav button { font-size: 0; letter-spacing: 0; gap: 0; }
   .voyage-nav button span { font-size: 11px; }
-  .frames i:nth-child(3) { display: none; }
 
   .collection { padding: 12vh 16px 10vh; }
   .row { grid-template-columns: 36px 1fr 20px; gap: 4px 14px; padding: 22px 4px; }
@@ -552,16 +513,13 @@ a.other:hover { border-color: var(--ink); background: rgba(255,255,255,.5); }
   .drag-chip.in-stage { display: none; }
   .panel { margin-top: 16px; }
 }
+@media (max-width: 480px) { .nav-clock { display: none; } }
 @media (max-width: 600px) and (min-height: 700px) {
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
   .step { opacity: 1; }
 }
-
-/* tombol di ruang galeri yang gelap */
-.scene.is-dark .btn { border-color: var(--ivory); color: var(--ivory); }
-.scene.is-dark .btn.solid { background: var(--ivory); color: var(--ink); }
 
 /* tombol suara */
 .sound-btn { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; margin-right: -8px; border: 0; border-radius: 50%; background: none; color: inherit; opacity: .7; transition: opacity .3s, background .3s; }
